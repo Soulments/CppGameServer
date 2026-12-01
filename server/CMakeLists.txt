@@ -97,7 +97,7 @@ target_link_libraries(cppgameserver PRIVATE asio_headers game_proto simulation)
 enable_testing()
 add_executable(simulation_test tests/simulation_test.cpp)
 target_link_libraries(simulation_test PRIVATE simulation)
-add_test(NAME simulation_test COMMAND simulation_test)
+add_test(NAME simulation_test COMMAND simulation_test ${CMAKE_CURRENT_SOURCE_DIR}/tests/movement_vectors.txt)
 
 foreach(target cppgameserver simulation simulation_test)
     if(MSVC)
