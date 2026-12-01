@@ -310,6 +310,39 @@ public static partial class Program
             Check(sc.Player.MaxCorrection <= 2.0f, "max correction " + sc.Player.MaxCorrection);
         });
 
+        Run("very low latency (LAN / loopback): the snapshot can arrive before the local tick has run, which must not snap the display", () =>
+        {
+            foreach (double oneWay in new[] { 0.0005, 0.002, 0.01 })
+            {
+                var world = new SimWorld(0.017, 9) { UpDelay = oneWay, DownDelay = oneWay };
+                var sc = new Scenario(world);
+                var steps = new List<(double, float, float)> { (0.0, 0f, 0f) };
+                var rng = new Random(2);
+                for (double t = 1.0; t < 9.0; t += 0.4)
+                {
+                    steps.Add((t, rng.Next(4) == 0 ? 0f : (float)Math.Cos(t * 3), (float)Math.Sin(t * 3)));
+                }
+                steps.Add((9.0, 0f, 0f));
+                float maxJump = 0f, lastX = float.NaN, lastZ = float.NaN;
+                sc.Run(12.0, Script(steps.ToArray()), t =>
+                {
+                    if (!sc.Player.IsInitialized) return;  // 초기화 전의 표시 위치(0, 0)는 재지 않는다
+                    if (!float.IsNaN(lastX))
+                    {
+                        float jx = sc.Player.DisplayX - lastX, jz = sc.Player.DisplayZ - lastZ;
+                        maxJump = Math.Max(maxJump, (float)Math.Sqrt(jx * jx + jz * jz));
+                    }
+                    lastX = sc.Player.DisplayX;
+                    lastZ = sc.Player.DisplayZ;
+                });
+                string label = "one-way " + (oneWay * 1000) + "ms: ";
+                Check(sc.Player.SnapCount == 0, label + "no snaps (" + sc.Player.SnapCount + ")");
+                Check(sc.Player.DeferredCount > 0, label + "the snapshot really arrived before its local tick (" + sc.Player.DeferredCount + " deferred)");
+                Check(maxJump <= 0.2f, label + "display never jumps (one frame of movement is 0.083; max " + maxJump + ")");
+                Check(Converged(sc), label + "converged: display " + sc.Player.DisplayX + " server " + world.X);
+            }
+        });
+
         Run("arena boundary: client and server clamp identically, so nothing needs correcting", () =>
         {
             var world = new SimWorld(0.011);
