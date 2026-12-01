@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Text;
+using CppGameServer.Combat;
 using CppGameServer.Network;
 using CppGameServer.Protocol;
 using UnityEngine;
@@ -15,6 +17,11 @@ namespace CppGameServer.Sync
     ///
     /// 지연이 없는 로컬 서버에서는 두 방식의 차이가 거의 보이지 않는다. tools/latency_proxy.py 를 서버 앞에 두고
     /// GameNetworkManager 의 포트를 프록시 포트로 바꾸면 차이가 드러난다.
+    ///
+    /// 전투 (M4): 1/2/3 키로 스킬(melee, ranged, burst)을 쓴다 (레거시 Input Manager 가 켜져 있어야 한다). 단일 대상 스킬의 대상은
+    /// 화면에서 가장 가까운 다른 플레이어다. 클라이언트는 요청만 보내고, HP 와 사망은 서버 스냅샷으로만 바뀐다.
+    /// 요청에는 화면에 그리고 있는 서버 틱(view_tick)을 담아서 서버가 지연 보상으로 판정하게 한다. 서버의 응답 코드, 쿨타임,
+    /// 모든 플레이어의 HP 는 화면 왼쪽 위 글자로 보인다. 사망한 내 캐릭터는 예측 이동을 멈춘다.
     ///
     /// 카메라는 씬의 기본 카메라를 위에서 아래로(예: 위치 (0, 40, 0), 회전 (90, 0, 0)) 두면 아레나([-20, 20])가 보인다.
     /// 클라이언트 2개 확인: 에디터와 빌드를 같이 실행하면 서로 다른 큐브가 보인다.
@@ -37,6 +44,13 @@ namespace CppGameServer.Sync
         private readonly Dictionary<ulong, GameObject> _views = new Dictionary<ulong, GameObject>();
         private readonly List<PlayerSample> _samples = new List<PlayerSample>();
         private readonly List<ulong> _stale = new List<ulong>();
+        private readonly SkillEventTimeline _timeline = new SkillEventTimeline(SnapshotInterpolator.TickSeconds);
+        private readonly List<SkillEvent> _due = new List<SkillEvent>();
+        private readonly List<string> _log = new List<string>();
+        private readonly Dictionary<ulong, uint> _hp = new Dictionary<ulong, uint>();
+        private SkillController _skills;
+        private bool _sendViewTick = true;
+        private bool _myAlive = true;
 
         private GameNetworkManager _network;
         private LobbyClient _subscribed;
@@ -61,17 +75,27 @@ namespace CppGameServer.Sync
             // 입력은 예측 사용 여부와 상관없이 항상 서버로 보낸다. 예측은 내 캐릭터를 어떻게 그리느냐만 바꾼다.
             Vector2 input = ReadInput();
             _predicted.Update(now, input.x, input.y);
+            ReadSkillKeys(now);
 
             _interpolator.InterpolationDelay = interpolationDelaySeconds;
             if (_interpolator.TrySample(now, _samples))
             {
                 ApplySamples();
+                ShowDueEvents();
             }
         }
 
         private void OnDestroy()
         {
-            if (_subscribed != null) _subscribed.SnapshotReceived -= OnSnapshot;
+            Unsubscribe();
+        }
+
+        private void Unsubscribe()
+        {
+            if (_subscribed == null) return;
+            _subscribed.SnapshotReceived -= OnSnapshot;
+            _subscribed.SkillResultReceived -= OnSkillResult;
+            _subscribed.SkillEventReceived -= OnSkillEvent;
         }
 
         private void OnGUI()
@@ -86,6 +110,21 @@ namespace CppGameServer.Sync
                 GUILayout.Label("Corrections: " + _predicted.CorrectionCount + " (last " + _predicted.LastCorrection.ToString("F2")
                                 + ", max " + _predicted.MaxCorrection.ToString("F2") + "), snaps " + _predicted.SnapCount);
             }
+
+            GUILayout.Label("Skills: [1] melee  [2] ranged  [3] burst   view_tick " + (_sendViewTick ? "ON (lag compensation)" : "OFF")
+                            + "   " + (_myAlive ? "" : "DEAD (waiting for respawn)"));
+            uint nowTick = _interpolator.EstimateServerTick(Time.realtimeSinceStartupAsDouble);
+            var skills = new StringBuilder();
+            foreach (SkillDef skill in SkillTable.All)
+            {
+                uint left = _skills.RemainingTicks(skill.Id, nowTick);
+                skills.Append(skill.Name).Append(left == 0 ? ": ready   " : ": " + (left * SnapshotInterpolator.TickSeconds).ToString("F1") + "s   ");
+            }
+            GUILayout.Label(skills.ToString());
+            var hp = new StringBuilder("HP: ");
+            foreach (KeyValuePair<ulong, uint> entry in _hp) hp.Append("#").Append(entry.Key).Append("=").Append(entry.Value).Append("  ");
+            GUILayout.Label(hp.ToString());
+            foreach (string line in _log) GUILayout.Label(line);
         }
 
         private void EnsureSubscribed()
@@ -93,11 +132,102 @@ namespace CppGameServer.Sync
             LobbyClient lobby = _network.Lobby;
             if (lobby == null || lobby == _subscribed) return;
 
-            if (_subscribed != null) _subscribed.SnapshotReceived -= OnSnapshot;
+            Unsubscribe();
             _subscribed = lobby;
             _subscribed.SnapshotReceived += OnSnapshot;
+            _subscribed.SkillResultReceived += OnSkillResult;
+            _subscribed.SkillEventReceived += OnSkillEvent;
             _predicted = new PredictedPlayer((seq, x, z) => lobby.SendMoveInput(seq, x, z));
+            _skills = new SkillController((seq, skill, target, viewTick) => lobby.SendSkillRequest(seq, skill, target, viewTick));
             _interpolator.Clear();
+            _timeline.Clear();
+        }
+
+        private void OnSkillResult(SkillResult result)
+        {
+            _skills.OnResult(result);
+            AddLog("#" + result.RequestSeq + " skill " + result.SkillId + " -> " + result.Result
+                   + " (server tick " + result.Tick + ", view " + result.UsedViewTick + ")");
+        }
+
+        // 이벤트는 바로 보여 주지 않고 보간 시간축에 닿을 때까지 기다린다 (SkillEventTimeline 참고).
+        private void OnSkillEvent(SkillEvent skillEvent)
+        {
+            _timeline.Enqueue(skillEvent);
+        }
+
+        private void ShowDueEvents()
+        {
+            _due.Clear();
+            _timeline.Drain(_interpolator.RenderTime, _due);
+            foreach (SkillEvent e in _due)
+            {
+                var text = new StringBuilder("tick " + e.Tick + ": #" + e.CasterId + " used skill " + e.SkillId + " ->");
+                if (e.Hits.Count == 0) text.Append(" (no hit)");
+                foreach (SkillHit hit in e.Hits) text.Append(" #" + hit.TargetId + " -" + hit.Damage + " (hp " + hit.HpAfter + (hit.HpAfter == 0 ? ", defeated" : "") + ")");
+                AddLog(text.ToString());
+            }
+        }
+
+        private void AddLog(string line)
+        {
+            _log.Add(line);
+            if (_log.Count > 6) _log.RemoveAt(0);
+        }
+
+        private void ReadSkillKeys(double now)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Alpha1)) TryCast(1, now);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) TryCast(2, now);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) TryCast(3, now);
+#endif
+        }
+
+        private void TryCast(uint skillId, double now)
+        {
+            ISkillCommand command = _skills.GetCommand(skillId);
+            if (command == null) return;
+
+            var context = new SkillContext
+            {
+                TargetId = NearestOtherPlayer(),
+                ViewTick = _sendViewTick ? _interpolator.ViewTick : 0,
+                EstimatedServerTick = _interpolator.EstimateServerTick(now),
+                CasterAlive = _myAlive,
+            };
+            if (!command.Execute(context)) AddLog("skill " + skillId + " not sent (cooldown, no target or dead)");
+        }
+
+        // 화면에 보이는 위치 기준으로 가장 가까운 다른 플레이어 (없으면 0).
+        private ulong NearestOtherPlayer()
+        {
+            ulong me = _network.LocalPlayerId;
+            float myX = 0f, myZ = 0f;
+            bool found = false;
+            foreach (PlayerSample s in _samples)
+            {
+                if (s.Id != me) continue;
+                myX = usePrediction && _predicted.IsInitialized ? _predicted.DisplayX : s.X;
+                myZ = usePrediction && _predicted.IsInitialized ? _predicted.DisplayZ : s.Z;
+                found = true;
+            }
+            if (!found) return 0;
+
+            ulong best = 0;
+            float bestDistance = float.MaxValue;
+            foreach (PlayerSample s in _samples)
+            {
+                if (s.Id == me || s.Hp == 0) continue;
+                float dx = s.X - myX, dz = s.Z - myZ;
+                float distance = dx * dx + dz * dz;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = s.Id;
+                }
+            }
+            return best;
         }
 
         private void OnSnapshot(WorldSnapshot snapshot)
@@ -106,10 +236,11 @@ namespace CppGameServer.Sync
             ulong me = _network.LocalPlayerId;
             foreach (PlayerSnapshot p in snapshot.Players)
             {
-                players.Add(new SnapshotPlayer(p.PlayerId, p.X, p.Z, p.LastInputSeq));
+                players.Add(new SnapshotPlayer(p.PlayerId, p.X, p.Z, p.LastInputSeq, p.Hp));
                 if (p.PlayerId == me && me != 0)
                 {
-                    _predicted.OnSnapshot(snapshot.Tick, p.X, p.Z, p.LastInputSeq);  // 내 항목은 예측 보정에도 쓴다 (빠짐없이, 순서대로)
+                    _myAlive = p.Hp > 0;
+                    _predicted.OnSnapshot(snapshot.Tick, p.X, p.Z, p.LastInputSeq, _myAlive);  // 내 항목은 예측 보정에도 쓴다 (빠짐없이, 순서대로)
                 }
             }
             // GameClient.Tick() 이 메인 스레드에서 이벤트를 전달하므로, 도착 시각은 그 프레임의 시각이다.
@@ -131,6 +262,7 @@ namespace CppGameServer.Sync
             ulong me = _network.LocalPlayerId;
             foreach (PlayerSample s in _samples)
             {
+                _hp[s.Id] = s.Hp;  // 화면에 보이는 시각의 HP (위치와 같은 보간 시간축)
                 float x = s.X;
                 float z = s.Z;
                 if (usePrediction && s.Id == me && me != 0 && _predicted.IsInitialized)
@@ -164,6 +296,7 @@ namespace CppGameServer.Sync
             {
                 Destroy(_views[id]);
                 _views.Remove(id);
+                _hp.Remove(id);
             }
         }
     }
