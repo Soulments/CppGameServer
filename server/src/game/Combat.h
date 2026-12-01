@@ -14,6 +14,10 @@ constexpr int kMaxHp = 100;
 constexpr std::uint32_t kRespawnTicks = 60;  // 사망 후 부활까지 3초
 constexpr std::size_t kSkillSlots = 8;       // 쿨타임 배열 크기 (스킬 번호는 이보다 작아야 한다)
 
+// 지연 보상으로 되감을 수 있는 최대 틱 수 (4틱 = 200ms). 클라이언트가 보내는 view_tick 을 믿지 않고 이 범위로 자른다.
+// 되감기로 생기는 사거리 이득은 최대 "대상의 이동 속도 x 200ms"(속도 5 이면 1유닛)로 제한된다.
+constexpr std::uint32_t kMaxRewindTicks = 4;
+
 enum class CastResult {
     Ok,
     CasterDead,
@@ -47,6 +51,10 @@ CastResult CheckTarget(const SkillDef& skill, const Combatant& caster, const Com
 // 범위 스킬의 피해자: 시전자를 제외하고 살아 있으며 반경 이하(경계 포함)에 있는 사람의 인덱스 (others 의 순서 유지).
 void CollectAreaVictims(const SkillDef& skill, const Combatant& caster, const std::vector<Combatant>& others,
                         std::vector<std::size_t>& victims);
+
+// 지연 보상에 쓸 틱을 정한다 (view_tick 은 클라이언트의 주장이라 믿지 않는다).
+// 미래이거나 지금인 틱은 지금으로, maxRewind 보다 오래된 틱은 지금 - maxRewind 로 자른다. 0 틱 아래로는 내려가지 않는다.
+std::uint32_t ClampViewTick(std::uint32_t viewTick, std::uint32_t nowTick, std::uint32_t maxRewind);
 
 // 두 위치 사이 거리가 limit 이하인가 (double 로 계산해서 경계에서 float 오차가 끼지 않게 한다).
 bool WithinDistance(Vec2 a, Vec2 b, float limit);

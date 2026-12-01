@@ -79,7 +79,7 @@ add_custom_target(
 )
 
 # --- 이동 시뮬레이션 (외부 의존성 없는 순수 계산, 단위 테스트 대상) --------------
-add_library(simulation STATIC src/game/Simulation.cpp src/game/Combat.cpp)
+add_library(simulation STATIC src/game/Simulation.cpp src/game/Combat.cpp src/game/PositionHistory.cpp)
 target_include_directories(simulation PUBLIC src)
 
 # --- server --------------------------------------------------------------------
@@ -103,7 +103,11 @@ add_executable(combat_test tests/combat_test.cpp)
 target_link_libraries(combat_test PRIVATE simulation)
 add_test(NAME combat_test COMMAND combat_test)
 
-foreach(target cppgameserver simulation simulation_test combat_test)
+add_executable(lagcomp_test tests/lagcomp_test.cpp)
+target_link_libraries(lagcomp_test PRIVATE simulation)
+add_test(NAME lagcomp_test COMMAND lagcomp_test)
+
+foreach(target cppgameserver simulation simulation_test combat_test lagcomp_test)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
     else()

@@ -97,6 +97,9 @@ message SkillRequest {
   uint32 request_seq = 1;  // 클라이언트가 1부터 늘려 가는 번호. 이전 값보다 작거나 같으면 거부하고 처리하지 않는다
   uint32 skill_id = 2;
   uint64 target_id = 3;    // 단일 대상 스킬에서만 쓴다 (범위 스킬에서는 무시)
+  // 지연 보상: 내가 화면에서 대상을 보던 서버 틱. 서버가 그 틱의 대상 위치로 거리를 검증한다 (시전자는 현재 위치).
+  // 0 이면 보상 없이 현재 위치를 쓴다. 미래 틱은 현재로, 너무 오래된 틱은 상한(4틱 = 200ms)으로 잘린다.
+  uint32 view_tick = 4;
 }
 
 // type 12, 서버 -> 요청한 클라이언트
@@ -105,6 +108,8 @@ message SkillResult {
   SkillResultCode result = 2;
   uint32 skill_id = 3;
   uint32 ready_tick = 4;  // 이 스킬을 다시 쓸 수 있는 서버 틱 (성공하거나 쿨타임 때문에 거부된 경우)
+  uint32 used_view_tick = 5;  // 서버가 대상 위치를 판정하는 데 실제로 쓴 틱 (view_tick 을 자른 뒤의 값). 대상 검증 단계에 이른 응답에만 채워진다
+  uint32 tick = 6;            // 서버가 이 요청을 처리한 틱
 }
 
 message SkillHit {

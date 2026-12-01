@@ -146,6 +146,11 @@ bool GameHandler::HandleJoinRoom(net::Session& session, const std::uint8_t* data
     player.skillReadyTick.fill(0);
     player.lastSkillSeq = 0;
 
+    // 입장한 틱의 스폰 위치부터 기록한다 (이전 방의 기록은 버린다).
+    PositionHistory& history = histories_[player.playerId];
+    history.Clear();
+    history.Record(currentTick_, spawn);
+
     room.members.push_back(session.shared_from_this());
     player.roomId = roomId;
 
@@ -226,6 +231,7 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
     cppgs::SkillResult result;
     result.set_request_seq(request.request_seq());
     result.set_skill_id(request.skill_id());
+    result.set_tick(currentTick_);
     // 한 번씩 의미가 있는 요청이라 거부할 때도 이유를 응답한다 (이동 입력과 달리 조용히 무시하지 않는다).
     auto reject = [&](cppgs::SkillResultCode code, std::uint32_t readyTick) {
         result.set_result(code);
@@ -258,15 +264,25 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
             return reject(cppgs::SKILL_UNKNOWN_SKILL, 0);  // CheckCast 가 돌려주지 않는 값
     }
 
+    // 지연 보상: 대상은 클라이언트가 화면에서 보던 틱(view_tick)의 위치로 판정한다. view_tick 은 클라이언트의
+    // 주장이라 믿지 않고 [지금 - kMaxRewindTicks, 지금] 으로 자른다. 0 은 "보상 없음"(지금 위치)이다.
+    // 시전자는 항상 현재 위치, 생존 여부(HP)와 방 소속도 현재 상태를 쓴다 (되감는 것은 대상의 위치뿐).
+    const std::uint32_t usedTick = request.view_tick() == 0
+                                       ? currentTick_
+                                       : ClampViewTick(request.view_tick(), currentTick_, kMaxRewindTicks);
+    result.set_used_view_tick(usedTick);
+
     const std::vector<std::shared_ptr<net::Session>> members = room->second.members;
-    auto toCombatant = [](const net::Session& s) {
+    auto toCombatant = [&](const net::Session& s, std::uint32_t tick) {
         Combatant c;
         c.id = s.player().playerId;
         c.position = Vec2{s.player().x, s.player().z};
         c.hp = s.player().hp;
+        const auto history = histories_.find(c.id);
+        if (history != histories_.end()) c.position = history->second.At(tick, c.position);
         return c;
     };
-    const Combatant caster = toCombatant(session);
+    const Combatant caster = toCombatant(session, currentTick_);
 
     std::vector<std::shared_ptr<net::Session>> victims;  // 이 시전에 맞는 사람
     if (skill->kind == SkillKind::Target) {
@@ -278,7 +294,7 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
             }
         }
         Combatant target;
-        if (targetSession) target = toCombatant(*targetSession);
+        if (targetSession) target = toCombatant(*targetSession, usedTick);
 
         switch (CheckTarget(*skill, caster, targetSession ? &target : nullptr)) {
             case CastResult::Ok:
@@ -297,7 +313,7 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
         std::vector<std::shared_ptr<net::Session>> otherSessions;
         for (const auto& member : members) {
             if (member.get() == &session) continue;
-            others.push_back(toCombatant(*member));
+            others.push_back(toCombatant(*member, usedTick));
             otherSessions.push_back(member);
         }
         std::vector<std::size_t> indices;
@@ -325,8 +341,8 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
         hit->set_damage(static_cast<std::uint32_t>(skill->damage));
         hit->set_hp_after(static_cast<std::uint32_t>(target.hp));
     }
-    net::Log("[session %llu] %s cast %s (%zu hit)", Sid(session), player.nickname.c_str(), skill->name,
-             victims.size());
+    net::Log("[session %llu] %s cast %s (%zu hit%s)", Sid(session), player.nickname.c_str(), skill->name,
+             victims.size(), usedTick != currentTick_ ? ", rewound" : "");
 
     result.set_result(cppgs::SKILL_OK);
     result.set_ready_tick(player.skillReadyTick[skillId]);
@@ -373,6 +389,9 @@ void GameHandler::Tick(std::uint32_t tick) {
                 player.z = next.z;
             }
 
+            // 이 틱 동안 세션이 닫혀 방을 나갔다면 기록을 되살리지 않는다.
+            if (player.roomId != 0) histories_[player.playerId].Record(tick, Vec2{player.x, player.z});
+
             cppgs::PlayerSnapshot* entry = snapshot.add_players();
             entry->set_player_id(player.playerId);
             entry->set_x(player.x);
@@ -403,6 +422,7 @@ void GameHandler::LeaveRoom(net::Session& session) {
 
     const std::uint32_t roomId = player.roomId;
     player.roomId = 0;
+    histories_.erase(player.playerId);  // 위치 기록은 방에 있는 동안만 유지한다
 
     auto found = rooms_.find(roomId);
     if (found == rooms_.end()) return;

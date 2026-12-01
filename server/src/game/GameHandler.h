@@ -8,6 +8,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "game/PositionHistory.h"
 #include "net/PacketHandler.h"
 #include "net/Session.h"
 
@@ -50,6 +51,8 @@ private:
     std::uint64_t nextPlayerId_ = 1;
     std::unordered_set<std::string> nicknamesInUse_;
     std::unordered_map<std::uint32_t, Room> rooms_;
+    // 지연 보상용: 플레이어별 최근 위치 기록 (키는 player_id). 방에 있는 동안만 유지한다.
+    std::unordered_map<std::uint64_t, PositionHistory> histories_;
 };
 
 }  // namespace game
