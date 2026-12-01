@@ -10,6 +10,7 @@ using CppGameServer.Sync;
 //   unit [vectors]  보간기, 입력 전송, 예측의 단위 테스트 (서버 불필요). vectors 를 주면 서버 이동 계산과의 골든 벡터 검증도 한다
 //   e2e <port>    실행 중인 서버에 클라이언트 2개를 붙여 보간과 입력 전송을 확인
 //   e2e-predict <port>   지연 프록시(tools/latency_proxy.py) 포트에 붙어서 클라이언트 예측을 확인
+//   measure <port>   네트워크 조건(프록시 포트)에서 입력 반응, 예측 보정, 스냅샷 간격, 지연 보상 승인률을 숫자로 출력 (tools/measure.py)
 //   e2e-skill <port>   지연 프록시 포트에 붙어서 스킬 요청, 쿨타임, 이벤트 시점, 지연 보상, 사망 시 예측 정지를 확인
 public static partial class Program
 {
@@ -58,13 +59,20 @@ public static partial class Program
         {
             Run("e2e: skills, lag compensation and death through a latency proxy", () => RunE2ESkill(int.Parse(args[1])));
         }
+        else if (mode == "measure" && args.Length > 1)
+        {
+            // measure <port> [margin(기본 0.4)] [lag-only]
+            float margin = args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 0.4f;
+            bool lagOnly = args.Length > 3 && args[3] == "lag-only";
+            Run("measure: connection quality and lag compensation", () => RunMeasure(int.Parse(args[1]), margin, lagOnly));
+        }
         else if (mode == "e2e-predict" && args.Length > 1)
         {
             Run("e2e: client prediction through a latency proxy", () => RunE2EPredict(int.Parse(args[1])));
         }
         else
         {
-            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port>");
+            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | measure <port> [margin] [lag-only]");
             return 2;
         }
 

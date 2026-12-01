@@ -186,7 +186,20 @@ public static partial class Program
 
     // --- 2) 지연 보상 비교 --------------------------------------------------------------------------
 
-    private static void E2ESkillLagCompensation(int port, Func<double> clock, uint room)
+    private sealed class LagOutcome
+    {
+        public int CompensatedHits, PlainHits, TrialsPerMode;
+        public readonly List<int> Lags = new List<int>();   // 보낸 view_tick 부터 서버가 처리한 틱까지 (상한으로 자르기 전의 필요한 되감기 틱 수)
+        public int Clamped;                                  // 서버 상한(4틱)에 걸린 시도 수
+        public int Failures;                                 // 상황을 만들지 못한 시도 수
+    }
+
+    /// <summary>
+    /// 지연 보상 비교 시도. 대상이 시전자 곁에서 +x 로 달려 멀어지고, 시전자는 화면에서 본 거리가 사거리 직전(range - margin)이
+    /// 되는 순간 근접 스킬을 쓴다. view_tick 을 보내는 시도와 보내지 않는 시도를 번갈아 하고 승인 횟수를 센다.
+    /// 한 쌍의 플레이어가 맞는 횟수는 HP 때문에 최대 4번이라 trialsPerMode 는 4 이하여야 한다.
+    /// </summary>
+    private static LagOutcome LagTrials(int port, Func<double> clock, uint room, int trialsPerMode, float margin, bool verbose)
     {
         CombatPeer a = JoinCombat(port, room, "la", clock, 2);  // 시전자: 제자리
         CombatPeer b = JoinCombat(port, room, "lb", clock, 2);  // 대상: 달려서 멀어진다
@@ -196,17 +209,14 @@ public static partial class Program
         float range = SkillTable.All[0].Range;  // melee 2.0
         PlayerSnapshot me = a.Latest(a.Id);
         float ax = me.X, az = me.Z;
-        const int TrialsPerMode = 4;
-        int compensatedHits = 0, plainHits = 0;
-        var lags = new List<int>();
-        int clamped = 0;
+        var outcome = new LagOutcome { TrialsPerMode = trialsPerMode };
 
-        for (int trial = 0; trial < TrialsPerMode * 2; trial++)
+        for (int trial = 0; trial < trialsPerMode * 2; trial++)
         {
             bool compensate = trial % 2 == 0;
 
             // 대상을 시전자 옆 1유닛 근처로 가져와 멈춘다
-            Check(PumpCombat(() =>
+            bool placed = PumpCombat(() =>
             {
                 PlayerSnapshot t = b.Latest(b.Id);
                 float dx = ax + 1f - t.X, dz = az - t.Z;
@@ -214,54 +224,75 @@ public static partial class Program
                 if (d < 0.35f) { b.Steer(0, 0); return true; }
                 b.Steer(dx / d, dz / d);
                 return false;
-            }, 8, clock, a, b), "trial " + trial + ": target in position");
+            }, 8, clock, a, b);
             PumpCombat(() => false, 0.5, clock, a, b);  // 멈춘 상태가 화면에도 반영될 때까지
 
-            // 대상이 +x 로 달려 멀어진다. 화면에서 보이는 거리가 사거리 직전(range - 0.4)이 되면 쏜다.
+            // 대상이 +x 로 달려 멀어진다. 화면에서 보이는 거리가 사거리 직전(range - margin)이 되면 쏜다.
             b.Steer(1f, 0f);
             int before = a.Results.Count;
-            bool fired = PumpCombat(() =>
+            uint sentView = 0;
+            bool fired = placed && PumpCombat(() =>
             {
-                foreach (PlayerSample s in a.Samples)
+                foreach (PlayerSample smp in a.Samples)
                 {
-                    if (s.Id != b.Id) continue;
-                    float dx = s.X - ax, dz = s.Z - az;
-                    if (Math.Sqrt(dx * dx + dz * dz) >= range - 0.4)
+                    if (smp.Id != b.Id) continue;
+                    float dx = smp.X - ax, dz = smp.Z - az;
+                    if (Math.Sqrt(dx * dx + dz * dz) >= range - margin)
                     {
-                        a.Skills.GetCommand(1).Execute(a.Context(b.Id, compensate));
-                        return true;
+                        SkillContext ctx = a.Context(b.Id, compensate);
+                        sentView = ctx.ViewTick;
+                        return a.Skills.GetCommand(1).Execute(ctx);
                     }
                 }
                 return false;
             }, 4, clock, a, b);
-            Check(fired, "trial " + trial + ": fired");
-            Check(PumpCombat(() => a.Results.Count > before, 5, clock, a, b), "trial " + trial + ": got the result");
+            if (!fired || !PumpCombat(() => a.Results.Count > before, 5, clock, a, b))
+            {
+                outcome.Failures++;
+                if (verbose) Console.WriteLine("    trial " + trial + ": could not set up (placed " + placed + ", fired " + fired + ")");
+                continue;
+            }
+
             SkillResult r = a.Results[a.Results.Count - 1];
             bool hit = r.Result == SkillResultCode.SkillOk;
-            if (compensate) { if (hit) compensatedHits++; }
-            else if (hit) plainHits++;
             if (compensate)
             {
-                lags.Add((int)(r.Tick - r.UsedViewTick));
-                // 서버가 쓴 틱이 우리가 보낸 틱과 다르면 상한(4틱)에 잘린 것이다
-                if (r.Tick - r.UsedViewTick == CombatRules.MaxRewindTicks) clamped++;
+                if (hit) outcome.CompensatedHits++;
+                int lag = (int)r.Tick - (int)sentView;
+                outcome.Lags.Add(lag);
+                if (lag >= (int)CombatRules.MaxRewindTicks) outcome.Clamped++;
             }
-            Console.WriteLine("    trial " + trial + (compensate ? " view_tick sent " : " no view_tick   ") + " -> " + r.Result
-                              + " (processed tick " + r.Tick + ", used " + r.UsedViewTick + ")");
+            else if (hit)
+            {
+                outcome.PlainHits++;
+            }
+            if (verbose)
+            {
+                Console.WriteLine("    trial " + trial + (compensate ? " view_tick sent " : " no view_tick   ") + " -> " + r.Result
+                                  + " (processed tick " + r.Tick + ", used " + r.UsedViewTick + ")");
+            }
 
             b.Steer(-1f, 0f);  // 돌아온다 (다음 시도는 위에서 다시 맞춘다)
             PumpCombat(() => false, 0.7, clock, a, b);
         }
 
-        Console.WriteLine("  lag compensation: accepted " + compensatedHits + "/" + TrialsPerMode + " with view_tick, "
-                          + plainHits + "/" + TrialsPerMode + " without; ticks between the viewed tick and the processing tick: "
-                          + string.Join(",", lags) + " (" + clamped + " reached the " + CombatRules.MaxRewindTicks + "-tick cap)");
-        Check(plainHits <= 1, "without view_tick the cast at the edge of the screen range is mostly rejected: " + plainHits + "/" + TrialsPerMode);
-        Check(compensatedHits >= TrialsPerMode - 1, "with view_tick it is mostly accepted: " + compensatedHits + "/" + TrialsPerMode);
-        Check(compensatedHits >= plainHits + 2, "compensation clearly helps: " + compensatedHits + " vs " + plainHits);
         Check(a.Net.Disconnects.Count == 0 && b.Net.Disconnects.Count == 0, "no disconnects");
         a.Net.Client.Dispose();
         b.Net.Client.Dispose();
+        return outcome;
+    }
+
+    private static void E2ESkillLagCompensation(int port, Func<double> clock, uint room)
+    {
+        const int TrialsPerMode = 4;
+        LagOutcome o = LagTrials(port, clock, room, TrialsPerMode, 0.4f, verbose: true);
+        Console.WriteLine("  lag compensation: accepted " + o.CompensatedHits + "/" + TrialsPerMode + " with view_tick, "
+                          + o.PlainHits + "/" + TrialsPerMode + " without; ticks between the viewed tick and the processing tick: "
+                          + string.Join(",", o.Lags) + " (" + o.Clamped + " reached the " + CombatRules.MaxRewindTicks + "-tick cap)");
+        Check(o.Failures == 0, "every trial could be set up");
+        Check(o.PlainHits <= 1, "without view_tick the cast at the edge of the screen range is mostly rejected: " + o.PlainHits + "/" + TrialsPerMode);
+        Check(o.CompensatedHits >= TrialsPerMode - 1, "with view_tick it is mostly accepted: " + o.CompensatedHits + "/" + TrialsPerMode);
+        Check(o.CompensatedHits >= o.PlainHits + 2, "compensation clearly helps: " + o.CompensatedHits + " vs " + o.PlainHits);
     }
 
     // --- 3) 사망한 내 캐릭터의 예측 ---------------------------------------------------------------------
