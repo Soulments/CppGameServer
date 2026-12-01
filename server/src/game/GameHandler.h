@@ -8,6 +8,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "game/Combat.h"
 #include "game/PositionHistory.h"
 #include "net/PacketHandler.h"
 #include "net/Session.h"
@@ -31,6 +32,11 @@ public:
                   std::size_t size) override;
     void OnSessionClosed(net::Session& session) override;
 
+    // 지연 보상으로 되감을 수 있는 최대 틱 수 (기본 kMaxRewindTicks = 4). 0 이면 지연 보상을 끈다.
+    // 위치 기록 용량(PositionHistory::kCapacity)보다 작아야 해서 넘는 값은 그 한도로 줄인다. 서버를 시작할 때 한 번만 정한다.
+    void SetMaxRewindTicks(std::uint32_t ticks);
+    std::uint32_t max_rewind_ticks() const { return maxRewindTicks_; }
+
     // 서버 틱 1회: 방마다 이동을 적용하고 WorldSnapshot 을 방의 모든 플레이어에게 보낸다. GameLoop 가 부른다.
     void Tick(std::uint32_t tick);
 
@@ -48,6 +54,7 @@ private:
     static bool IsValidNickname(const std::string& nickname);
 
     std::uint32_t currentTick_ = 0;
+    std::uint32_t maxRewindTicks_ = kMaxRewindTicks;
     std::uint64_t nextPlayerId_ = 1;
     std::unordered_set<std::string> nicknamesInUse_;
     std::unordered_map<std::uint32_t, Room> rooms_;

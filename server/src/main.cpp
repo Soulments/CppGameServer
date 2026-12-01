@@ -7,7 +7,9 @@
 #include <asio.hpp>
 
 #include "game/GameHandler.h"
+#include "game/Combat.h"
 #include "game/GameLoop.h"
+#include "game/Simulation.h"
 #include "net/Log.h"
 #include "net/Server.h"
 
@@ -15,6 +17,7 @@ namespace {
 
 constexpr long kDefaultPort = 7777;
 constexpr long kDefaultIdleSeconds = 10;
+constexpr long kMaxRewindOption = 15;  // PositionHistory 용량(16)보다 작아야 한다
 
 bool ParseNumber(const char* text, long min, long max, long& out) {
     char* end = nullptr;
@@ -29,16 +32,22 @@ bool ParseNumber(const char* text, long min, long max, long& out) {
 int main(int argc, char** argv) {
     long port = kDefaultPort;
     long idleSeconds = kDefaultIdleSeconds;
+    long rewindTicks = static_cast<long>(game::kMaxRewindTicks);
 
     if ((argc >= 2 && !ParseNumber(argv[1], 1, 65535, port)) ||
-        (argc >= 3 && !ParseNumber(argv[2], 1, 3600, idleSeconds)) || argc > 3) {
-        std::fprintf(stderr, "usage: %s [port 1-65535] [idleTimeoutSeconds 1-3600]\n", argv[0]);
+        (argc >= 3 && !ParseNumber(argv[2], 1, 3600, idleSeconds)) ||
+        (argc >= 4 && !ParseNumber(argv[3], 0, kMaxRewindOption, rewindTicks)) || argc > 4) {
+        std::fprintf(stderr, "usage: %s [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-%ld]\n", argv[0],
+                     kMaxRewindOption);
         return 1;
     }
 
     try {
         asio::io_context io;
         game::GameHandler handler;  // Server 보다 먼저 만들어서 나중에 소멸한다
+        handler.SetMaxRewindTicks(static_cast<std::uint32_t>(rewindTicks));
+        net::Log("lag compensation: rewind up to %u ticks (%u ms)", static_cast<unsigned>(handler.max_rewind_ticks()),
+                 static_cast<unsigned>(handler.max_rewind_ticks() * 1000 / game::kTickRate));
         net::Server server(io, static_cast<std::uint16_t>(port),
                            std::chrono::seconds(idleSeconds), handler);
 

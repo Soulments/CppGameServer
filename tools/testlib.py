@@ -408,14 +408,14 @@ def join_room(sock, room_id):
 
 
 class ServerProcess:
-    def __init__(self, path, port, idle):
+    def __init__(self, path, port, idle, extra_args=()):
         self.port = port
         self.log = tempfile.NamedTemporaryFile(mode="w+", suffix=".log", delete=False)
         kwargs = {}
         if sys.platform == "win32":
             kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
         self.proc = subprocess.Popen(
-            [path, str(port), str(idle)], stdout=self.log, stderr=subprocess.STDOUT, **kwargs
+            [path, str(port), str(idle), *[str(a) for a in extra_args]], stdout=self.log, stderr=subprocess.STDOUT, **kwargs
         )
 
     def wait_ready(self, timeout=10):

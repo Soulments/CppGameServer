@@ -38,6 +38,10 @@ bool ParsePayload(google::protobuf::MessageLite& message, const std::uint8_t* da
 
 }  // namespace
 
+void GameHandler::SetMaxRewindTicks(std::uint32_t ticks) {
+    maxRewindTicks_ = std::min<std::uint32_t>(ticks, PositionHistory::kCapacity - 1);
+}
+
 bool GameHandler::OnPacket(net::Session& session, std::uint16_t type, const std::uint8_t* data,
                            std::size_t size) {
     switch (static_cast<PacketType>(type)) {
@@ -265,11 +269,11 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
     }
 
     // 지연 보상: 대상은 클라이언트가 화면에서 보던 틱(view_tick)의 위치로 판정한다. view_tick 은 클라이언트의
-    // 주장이라 믿지 않고 [지금 - kMaxRewindTicks, 지금] 으로 자른다. 0 은 "보상 없음"(지금 위치)이다.
+    // 주장이라 믿지 않고 [지금 - maxRewindTicks_, 지금] 으로 자른다. 0 은 "보상 없음"(지금 위치)이다.
     // 시전자는 항상 현재 위치, 생존 여부(HP)와 방 소속도 현재 상태를 쓴다 (되감는 것은 대상의 위치뿐).
     const std::uint32_t usedTick = request.view_tick() == 0
                                        ? currentTick_
-                                       : ClampViewTick(request.view_tick(), currentTick_, kMaxRewindTicks);
+                                       : ClampViewTick(request.view_tick(), currentTick_, maxRewindTicks_);
     result.set_used_view_tick(usedTick);
 
     const std::vector<std::shared_ptr<net::Session>> members = room->second.members;

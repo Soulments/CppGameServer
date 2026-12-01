@@ -7,6 +7,7 @@
 #include <asio.hpp>
 
 #include "game/GameHandler.h"
+#include "game/TickStats.h"
 
 namespace game {
 
@@ -21,6 +22,7 @@ public:
     void Stop();  // 타이머를 취소한다. 이후 io_context::run 이 일이 없어서 끝날 수 있다.
 
     std::uint32_t tick() const { return tick_; }
+    const TickStats& stats() const { return stats_; }
 
 private:
     void Schedule();
@@ -30,6 +32,7 @@ private:
     GameHandler& handler_;
     std::chrono::steady_clock::time_point next_;
     std::uint32_t tick_ = 0;
+    TickStats stats_;
     bool running_ = false;
 };
 

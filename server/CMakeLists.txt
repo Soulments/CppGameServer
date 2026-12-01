@@ -107,7 +107,11 @@ add_executable(lagcomp_test tests/lagcomp_test.cpp)
 target_link_libraries(lagcomp_test PRIVATE simulation)
 add_test(NAME lagcomp_test COMMAND lagcomp_test)
 
-foreach(target cppgameserver simulation simulation_test combat_test lagcomp_test)
+add_executable(tickstats_test tests/tickstats_test.cpp)
+target_link_libraries(tickstats_test PRIVATE simulation)
+add_test(NAME tickstats_test COMMAND tickstats_test)
+
+foreach(target cppgameserver simulation simulation_test combat_test lagcomp_test tickstats_test)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
     else()
