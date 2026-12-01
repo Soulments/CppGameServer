@@ -34,18 +34,31 @@ namespace CppGameServer.Protocol {
             "CzIRLmNwcGdzLlBsYXllckluZm8iMQoMUGxheWVySm9pbmVkEiEKBnBsYXll",
             "chgBIAEoCzIRLmNwcGdzLlBsYXllckluZm8iHwoKUGxheWVyTGVmdBIRCglw",
             "bGF5ZXJfaWQYASABKAQiNgoJTW92ZUlucHV0EgsKA3NlcRgBIAEoDRINCgVk",
-            "aXJfeBgCIAEoAhINCgVkaXJfehgDIAEoAiJRCg5QbGF5ZXJTbmFwc2hvdBIR",
+            "aXJfeBgCIAEoAhINCgVkaXJfehgDIAEoAiJdCg5QbGF5ZXJTbmFwc2hvdBIR",
             "CglwbGF5ZXJfaWQYASABKAQSCQoBeBgCIAEoAhIJCgF6GAMgASgCEhYKDmxh",
-            "c3RfaW5wdXRfc2VxGAQgASgNIkUKDVdvcmxkU25hcHNob3QSDAoEdGljaxgB",
-            "IAEoDRImCgdwbGF5ZXJzGAIgAygLMhUuY3BwZ3MuUGxheWVyU25hcHNob3Qq",
-            "oAEKClJlc3VsdENvZGUSDQoJUkVTVUxUX09LEAASGAoUUkVTVUxUX0lOVkFM",
-            "SURfU1RBVEUQARIbChdSRVNVTFRfSU5WQUxJRF9OSUNLTkFNRRACEh0KGVJF",
-            "U1VMVF9EVVBMSUNBVEVfTklDS05BTUUQAxIXChNSRVNVTFRfSU5WQUxJRF9S",
-            "T09NEAQSFAoQUkVTVUxUX1JPT01fRlVMTBAFQhtIA6oCFkNwcEdhbWVTZXJ2",
-            "ZXIuUHJvdG9jb2xiBnByb3RvMw=="));
+            "c3RfaW5wdXRfc2VxGAQgASgNEgoKAmhwGAUgASgNIkUKDVdvcmxkU25hcHNo",
+            "b3QSDAoEdGljaxgBIAEoDRImCgdwbGF5ZXJzGAIgAygLMhUuY3BwZ3MuUGxh",
+            "eWVyU25hcHNob3QiSAoMU2tpbGxSZXF1ZXN0EhMKC3JlcXVlc3Rfc2VxGAEg",
+            "ASgNEhAKCHNraWxsX2lkGAIgASgNEhEKCXRhcmdldF9pZBgDIAEoBCJwCgtT",
+            "a2lsbFJlc3VsdBITCgtyZXF1ZXN0X3NlcRgBIAEoDRImCgZyZXN1bHQYAiAB",
+            "KA4yFi5jcHBncy5Ta2lsbFJlc3VsdENvZGUSEAoIc2tpbGxfaWQYAyABKA0S",
+            "EgoKcmVhZHlfdGljaxgEIAEoDSI/CghTa2lsbEhpdBIRCgl0YXJnZXRfaWQY",
+            "ASABKAQSDgoGZGFtYWdlGAIgASgNEhAKCGhwX2FmdGVyGAMgASgNIl4KClNr",
+            "aWxsRXZlbnQSDAoEdGljaxgBIAEoDRIRCgljYXN0ZXJfaWQYAiABKAQSEAoI",
+            "c2tpbGxfaWQYAyABKA0SHQoEaGl0cxgEIAMoCzIPLmNwcGdzLlNraWxsSGl0",
+            "KqABCgpSZXN1bHRDb2RlEg0KCVJFU1VMVF9PSxAAEhgKFFJFU1VMVF9JTlZB",
+            "TElEX1NUQVRFEAESGwoXUkVTVUxUX0lOVkFMSURfTklDS05BTUUQAhIdChlS",
+            "RVNVTFRfRFVQTElDQVRFX05JQ0tOQU1FEAMSFwoTUkVTVUxUX0lOVkFMSURf",
+            "Uk9PTRAEEhQKEFJFU1VMVF9ST09NX0ZVTEwQBSrfAQoPU2tpbGxSZXN1bHRD",
+            "b2RlEgwKCFNLSUxMX09LEAASFQoRU0tJTExfTk9UX0lOX1JPT00QARIXChNT",
+            "S0lMTF9TVEFMRV9SRVFVRVNUEAISFQoRU0tJTExfQ0FTVEVSX0RFQUQQAxIX",
+            "ChNTS0lMTF9VTktOT1dOX1NLSUxMEAQSFQoRU0tJTExfT05fQ09PTERPV04Q",
+            "BRIYChRTS0lMTF9JTlZBTElEX1RBUkdFVBAGEhUKEVNLSUxMX1RBUkdFVF9E",
+            "RUFEEAcSFgoSU0tJTExfT1VUX09GX1JBTkdFEAhCG0gDqgIWQ3BwR2FtZVNl",
+            "cnZlci5Qcm90b2NvbGIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
-          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::CppGameServer.Protocol.ResultCode), }, null, new pbr::GeneratedClrTypeInfo[] {
+          new pbr::GeneratedClrTypeInfo(new[] {typeof(global::CppGameServer.Protocol.ResultCode), typeof(global::CppGameServer.Protocol.SkillResultCode), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerInfo), global::CppGameServer.Protocol.PlayerInfo.Parser, new[]{ "PlayerId", "Nickname" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.LoginRequest), global::CppGameServer.Protocol.LoginRequest.Parser, new[]{ "Nickname" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.LoginResponse), global::CppGameServer.Protocol.LoginResponse.Parser, new[]{ "Result", "Player" }, null, null, null, null),
@@ -54,8 +67,12 @@ namespace CppGameServer.Protocol {
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerJoined), global::CppGameServer.Protocol.PlayerJoined.Parser, new[]{ "Player" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerLeft), global::CppGameServer.Protocol.PlayerLeft.Parser, new[]{ "PlayerId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.MoveInput), global::CppGameServer.Protocol.MoveInput.Parser, new[]{ "Seq", "DirX", "DirZ" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerSnapshot), global::CppGameServer.Protocol.PlayerSnapshot.Parser, new[]{ "PlayerId", "X", "Z", "LastInputSeq" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.WorldSnapshot), global::CppGameServer.Protocol.WorldSnapshot.Parser, new[]{ "Tick", "Players" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerSnapshot), global::CppGameServer.Protocol.PlayerSnapshot.Parser, new[]{ "PlayerId", "X", "Z", "LastInputSeq", "Hp" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.WorldSnapshot), global::CppGameServer.Protocol.WorldSnapshot.Parser, new[]{ "Tick", "Players" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillRequest), global::CppGameServer.Protocol.SkillRequest.Parser, new[]{ "RequestSeq", "SkillId", "TargetId" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillResult), global::CppGameServer.Protocol.SkillResult.Parser, new[]{ "RequestSeq", "Result", "SkillId", "ReadyTick" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillHit), global::CppGameServer.Protocol.SkillHit.Parser, new[]{ "TargetId", "Damage", "HpAfter" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillEvent), global::CppGameServer.Protocol.SkillEvent.Parser, new[]{ "Tick", "CasterId", "SkillId", "Hits" }, null, null, null, null)
           }));
     }
     #endregion
@@ -84,6 +101,42 @@ namespace CppGameServer.Protocol {
     /// 방 정원(4명) 초과
     /// </summary>
     [pbr::OriginalName("RESULT_ROOM_FULL")] ResultRoomFull = 5,
+  }
+
+  public enum SkillResultCode {
+    [pbr::OriginalName("SKILL_OK")] SkillOk = 0,
+    /// <summary>
+    /// 로그인하지 않았거나 방에 들어가기 전
+    /// </summary>
+    [pbr::OriginalName("SKILL_NOT_IN_ROOM")] SkillNotInRoom = 1,
+    /// <summary>
+    /// request_seq 가 이전 값 이하 (재전송이거나 오래된 요청)
+    /// </summary>
+    [pbr::OriginalName("SKILL_STALE_REQUEST")] SkillStaleRequest = 2,
+    /// <summary>
+    /// 시전자가 사망 상태
+    /// </summary>
+    [pbr::OriginalName("SKILL_CASTER_DEAD")] SkillCasterDead = 3,
+    /// <summary>
+    /// 없는 스킬 번호
+    /// </summary>
+    [pbr::OriginalName("SKILL_UNKNOWN_SKILL")] SkillUnknownSkill = 4,
+    /// <summary>
+    /// 쿨타임 중. ready_tick 에 다시 쓸 수 있는 틱이 들어 있다
+    /// </summary>
+    [pbr::OriginalName("SKILL_ON_COOLDOWN")] SkillOnCooldown = 5,
+    /// <summary>
+    /// 대상이 없거나, 다른 방이거나, 본인이거나, 지정되지 않음
+    /// </summary>
+    [pbr::OriginalName("SKILL_INVALID_TARGET")] SkillInvalidTarget = 6,
+    /// <summary>
+    /// 대상이 이미 사망 상태
+    /// </summary>
+    [pbr::OriginalName("SKILL_TARGET_DEAD")] SkillTargetDead = 7,
+    /// <summary>
+    /// 사거리 밖
+    /// </summary>
+    [pbr::OriginalName("SKILL_OUT_OF_RANGE")] SkillOutOfRange = 8,
   }
 
   #endregion
@@ -1902,6 +1955,7 @@ namespace CppGameServer.Protocol {
       x_ = other.x_;
       z_ = other.z_;
       lastInputSeq_ = other.lastInputSeq_;
+      hp_ = other.hp_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -1962,6 +2016,21 @@ namespace CppGameServer.Protocol {
       }
     }
 
+    /// <summary>Field number for the "hp" field.</summary>
+    public const int HpFieldNumber = 5;
+    private uint hp_;
+    /// <summary>
+    /// 현재 HP. 0 이면 사망 상태 (이동과 스킬 불가, 일정 시간 뒤 부활)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Hp {
+      get { return hp_; }
+      set {
+        hp_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -1981,6 +2050,7 @@ namespace CppGameServer.Protocol {
       if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(X, other.X)) return false;
       if (!pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.Equals(Z, other.Z)) return false;
       if (LastInputSeq != other.LastInputSeq) return false;
+      if (Hp != other.Hp) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -1992,6 +2062,7 @@ namespace CppGameServer.Protocol {
       if (X != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(X);
       if (Z != 0F) hash ^= pbc::ProtobufEqualityComparers.BitwiseSingleEqualityComparer.GetHashCode(Z);
       if (LastInputSeq != 0) hash ^= LastInputSeq.GetHashCode();
+      if (Hp != 0) hash ^= Hp.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2026,6 +2097,10 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(32);
         output.WriteUInt32(LastInputSeq);
       }
+      if (Hp != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(Hp);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2052,6 +2127,10 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(32);
         output.WriteUInt32(LastInputSeq);
       }
+      if (Hp != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(Hp);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2073,6 +2152,9 @@ namespace CppGameServer.Protocol {
       }
       if (LastInputSeq != 0) {
         size += 1 + pb::CodedOutputStream.ComputeUInt32Size(LastInputSeq);
+      }
+      if (Hp != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Hp);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2097,6 +2179,9 @@ namespace CppGameServer.Protocol {
       }
       if (other.LastInputSeq != 0) {
         LastInputSeq = other.LastInputSeq;
+      }
+      if (other.Hp != 0) {
+        Hp = other.Hp;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2129,6 +2214,10 @@ namespace CppGameServer.Protocol {
             LastInputSeq = input.ReadUInt32();
             break;
           }
+          case 40: {
+            Hp = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -2158,6 +2247,10 @@ namespace CppGameServer.Protocol {
           }
           case 32: {
             LastInputSeq = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            Hp = input.ReadUInt32();
             break;
           }
         }
@@ -2382,6 +2475,1148 @@ namespace CppGameServer.Protocol {
           }
           case 18: {
             players_.AddEntriesFrom(ref input, _repeated_players_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// type 11, 클라이언트 -> 서버. 한 번에 하나씩 의미가 있는 요청이라 결과를 응답한다.
+  /// </summary>
+  public sealed partial class SkillRequest : pb::IMessage<SkillRequest>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SkillRequest> _parser = new pb::MessageParser<SkillRequest>(() => new SkillRequest());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SkillRequest> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[10]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillRequest() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillRequest(SkillRequest other) : this() {
+      requestSeq_ = other.requestSeq_;
+      skillId_ = other.skillId_;
+      targetId_ = other.targetId_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillRequest Clone() {
+      return new SkillRequest(this);
+    }
+
+    /// <summary>Field number for the "request_seq" field.</summary>
+    public const int RequestSeqFieldNumber = 1;
+    private uint requestSeq_;
+    /// <summary>
+    /// 클라이언트가 1부터 늘려 가는 번호. 이전 값보다 작거나 같으면 거부하고 처리하지 않는다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RequestSeq {
+      get { return requestSeq_; }
+      set {
+        requestSeq_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "skill_id" field.</summary>
+    public const int SkillIdFieldNumber = 2;
+    private uint skillId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint SkillId {
+      get { return skillId_; }
+      set {
+        skillId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "target_id" field.</summary>
+    public const int TargetIdFieldNumber = 3;
+    private ulong targetId_;
+    /// <summary>
+    /// 단일 대상 스킬에서만 쓴다 (범위 스킬에서는 무시)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong TargetId {
+      get { return targetId_; }
+      set {
+        targetId_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SkillRequest);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SkillRequest other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RequestSeq != other.RequestSeq) return false;
+      if (SkillId != other.SkillId) return false;
+      if (TargetId != other.TargetId) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RequestSeq != 0) hash ^= RequestSeq.GetHashCode();
+      if (SkillId != 0) hash ^= SkillId.GetHashCode();
+      if (TargetId != 0UL) hash ^= TargetId.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RequestSeq != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(RequestSeq);
+      }
+      if (SkillId != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(SkillId);
+      }
+      if (TargetId != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(TargetId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RequestSeq != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(RequestSeq);
+      }
+      if (SkillId != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(SkillId);
+      }
+      if (TargetId != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(TargetId);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RequestSeq != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RequestSeq);
+      }
+      if (SkillId != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SkillId);
+      }
+      if (TargetId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(TargetId);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SkillRequest other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RequestSeq != 0) {
+        RequestSeq = other.RequestSeq;
+      }
+      if (other.SkillId != 0) {
+        SkillId = other.SkillId;
+      }
+      if (other.TargetId != 0UL) {
+        TargetId = other.TargetId;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            RequestSeq = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            SkillId = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            TargetId = input.ReadUInt64();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            RequestSeq = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            SkillId = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            TargetId = input.ReadUInt64();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// type 12, 서버 -> 요청한 클라이언트
+  /// </summary>
+  public sealed partial class SkillResult : pb::IMessage<SkillResult>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SkillResult> _parser = new pb::MessageParser<SkillResult>(() => new SkillResult());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SkillResult> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[11]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillResult() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillResult(SkillResult other) : this() {
+      requestSeq_ = other.requestSeq_;
+      result_ = other.result_;
+      skillId_ = other.skillId_;
+      readyTick_ = other.readyTick_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillResult Clone() {
+      return new SkillResult(this);
+    }
+
+    /// <summary>Field number for the "request_seq" field.</summary>
+    public const int RequestSeqFieldNumber = 1;
+    private uint requestSeq_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint RequestSeq {
+      get { return requestSeq_; }
+      set {
+        requestSeq_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "result" field.</summary>
+    public const int ResultFieldNumber = 2;
+    private global::CppGameServer.Protocol.SkillResultCode result_ = global::CppGameServer.Protocol.SkillResultCode.SkillOk;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public global::CppGameServer.Protocol.SkillResultCode Result {
+      get { return result_; }
+      set {
+        result_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "skill_id" field.</summary>
+    public const int SkillIdFieldNumber = 3;
+    private uint skillId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint SkillId {
+      get { return skillId_; }
+      set {
+        skillId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "ready_tick" field.</summary>
+    public const int ReadyTickFieldNumber = 4;
+    private uint readyTick_;
+    /// <summary>
+    /// 이 스킬을 다시 쓸 수 있는 서버 틱 (성공하거나 쿨타임 때문에 거부된 경우)
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint ReadyTick {
+      get { return readyTick_; }
+      set {
+        readyTick_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SkillResult);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SkillResult other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (RequestSeq != other.RequestSeq) return false;
+      if (Result != other.Result) return false;
+      if (SkillId != other.SkillId) return false;
+      if (ReadyTick != other.ReadyTick) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (RequestSeq != 0) hash ^= RequestSeq.GetHashCode();
+      if (Result != global::CppGameServer.Protocol.SkillResultCode.SkillOk) hash ^= Result.GetHashCode();
+      if (SkillId != 0) hash ^= SkillId.GetHashCode();
+      if (ReadyTick != 0) hash ^= ReadyTick.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (RequestSeq != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(RequestSeq);
+      }
+      if (Result != global::CppGameServer.Protocol.SkillResultCode.SkillOk) {
+        output.WriteRawTag(16);
+        output.WriteEnum((int) Result);
+      }
+      if (SkillId != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(SkillId);
+      }
+      if (ReadyTick != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(ReadyTick);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (RequestSeq != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(RequestSeq);
+      }
+      if (Result != global::CppGameServer.Protocol.SkillResultCode.SkillOk) {
+        output.WriteRawTag(16);
+        output.WriteEnum((int) Result);
+      }
+      if (SkillId != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(SkillId);
+      }
+      if (ReadyTick != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(ReadyTick);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (RequestSeq != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(RequestSeq);
+      }
+      if (Result != global::CppGameServer.Protocol.SkillResultCode.SkillOk) {
+        size += 1 + pb::CodedOutputStream.ComputeEnumSize((int) Result);
+      }
+      if (SkillId != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SkillId);
+      }
+      if (ReadyTick != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(ReadyTick);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SkillResult other) {
+      if (other == null) {
+        return;
+      }
+      if (other.RequestSeq != 0) {
+        RequestSeq = other.RequestSeq;
+      }
+      if (other.Result != global::CppGameServer.Protocol.SkillResultCode.SkillOk) {
+        Result = other.Result;
+      }
+      if (other.SkillId != 0) {
+        SkillId = other.SkillId;
+      }
+      if (other.ReadyTick != 0) {
+        ReadyTick = other.ReadyTick;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            RequestSeq = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            Result = (global::CppGameServer.Protocol.SkillResultCode) input.ReadEnum();
+            break;
+          }
+          case 24: {
+            SkillId = input.ReadUInt32();
+            break;
+          }
+          case 32: {
+            ReadyTick = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            RequestSeq = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            Result = (global::CppGameServer.Protocol.SkillResultCode) input.ReadEnum();
+            break;
+          }
+          case 24: {
+            SkillId = input.ReadUInt32();
+            break;
+          }
+          case 32: {
+            ReadyTick = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  public sealed partial class SkillHit : pb::IMessage<SkillHit>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SkillHit> _parser = new pb::MessageParser<SkillHit>(() => new SkillHit());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SkillHit> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[12]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillHit() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillHit(SkillHit other) : this() {
+      targetId_ = other.targetId_;
+      damage_ = other.damage_;
+      hpAfter_ = other.hpAfter_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillHit Clone() {
+      return new SkillHit(this);
+    }
+
+    /// <summary>Field number for the "target_id" field.</summary>
+    public const int TargetIdFieldNumber = 1;
+    private ulong targetId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong TargetId {
+      get { return targetId_; }
+      set {
+        targetId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "damage" field.</summary>
+    public const int DamageFieldNumber = 2;
+    private uint damage_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Damage {
+      get { return damage_; }
+      set {
+        damage_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "hp_after" field.</summary>
+    public const int HpAfterFieldNumber = 3;
+    private uint hpAfter_;
+    /// <summary>
+    /// 0 이면 이 공격으로 사망
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint HpAfter {
+      get { return hpAfter_; }
+      set {
+        hpAfter_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SkillHit);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SkillHit other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (TargetId != other.TargetId) return false;
+      if (Damage != other.Damage) return false;
+      if (HpAfter != other.HpAfter) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (TargetId != 0UL) hash ^= TargetId.GetHashCode();
+      if (Damage != 0) hash ^= Damage.GetHashCode();
+      if (HpAfter != 0) hash ^= HpAfter.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (TargetId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(TargetId);
+      }
+      if (Damage != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(Damage);
+      }
+      if (HpAfter != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(HpAfter);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (TargetId != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(TargetId);
+      }
+      if (Damage != 0) {
+        output.WriteRawTag(16);
+        output.WriteUInt32(Damage);
+      }
+      if (HpAfter != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(HpAfter);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (TargetId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(TargetId);
+      }
+      if (Damage != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Damage);
+      }
+      if (HpAfter != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(HpAfter);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SkillHit other) {
+      if (other == null) {
+        return;
+      }
+      if (other.TargetId != 0UL) {
+        TargetId = other.TargetId;
+      }
+      if (other.Damage != 0) {
+        Damage = other.Damage;
+      }
+      if (other.HpAfter != 0) {
+        HpAfter = other.HpAfter;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            TargetId = input.ReadUInt64();
+            break;
+          }
+          case 16: {
+            Damage = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            HpAfter = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            TargetId = input.ReadUInt64();
+            break;
+          }
+          case 16: {
+            Damage = input.ReadUInt32();
+            break;
+          }
+          case 24: {
+            HpAfter = input.ReadUInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// type 13, 서버 -> 같은 방의 모든 클라이언트 (시전자 포함). 성공한 시전만 알린다.
+  /// </summary>
+  public sealed partial class SkillEvent : pb::IMessage<SkillEvent>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<SkillEvent> _parser = new pb::MessageParser<SkillEvent>(() => new SkillEvent());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<SkillEvent> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[13]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillEvent() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillEvent(SkillEvent other) : this() {
+      tick_ = other.tick_;
+      casterId_ = other.casterId_;
+      skillId_ = other.skillId_;
+      hits_ = other.hits_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public SkillEvent Clone() {
+      return new SkillEvent(this);
+    }
+
+    /// <summary>Field number for the "tick" field.</summary>
+    public const int TickFieldNumber = 1;
+    private uint tick_;
+    /// <summary>
+    /// 서버가 시전을 처리한 틱
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Tick {
+      get { return tick_; }
+      set {
+        tick_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "caster_id" field.</summary>
+    public const int CasterIdFieldNumber = 2;
+    private ulong casterId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong CasterId {
+      get { return casterId_; }
+      set {
+        casterId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "skill_id" field.</summary>
+    public const int SkillIdFieldNumber = 3;
+    private uint skillId_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint SkillId {
+      get { return skillId_; }
+      set {
+        skillId_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "hits" field.</summary>
+    public const int HitsFieldNumber = 4;
+    private static readonly pb::FieldCodec<global::CppGameServer.Protocol.SkillHit> _repeated_hits_codec
+        = pb::FieldCodec.ForMessage(34, global::CppGameServer.Protocol.SkillHit.Parser);
+    private readonly pbc::RepeatedField<global::CppGameServer.Protocol.SkillHit> hits_ = new pbc::RepeatedField<global::CppGameServer.Protocol.SkillHit>();
+    /// <summary>
+    /// 맞은 대상. 범위 스킬에서 아무도 없으면 비어 있다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::CppGameServer.Protocol.SkillHit> Hits {
+      get { return hits_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as SkillEvent);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(SkillEvent other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Tick != other.Tick) return false;
+      if (CasterId != other.CasterId) return false;
+      if (SkillId != other.SkillId) return false;
+      if(!hits_.Equals(other.hits_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Tick != 0) hash ^= Tick.GetHashCode();
+      if (CasterId != 0UL) hash ^= CasterId.GetHashCode();
+      if (SkillId != 0) hash ^= SkillId.GetHashCode();
+      hash ^= hits_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Tick != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Tick);
+      }
+      if (CasterId != 0UL) {
+        output.WriteRawTag(16);
+        output.WriteUInt64(CasterId);
+      }
+      if (SkillId != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(SkillId);
+      }
+      hits_.WriteTo(output, _repeated_hits_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Tick != 0) {
+        output.WriteRawTag(8);
+        output.WriteUInt32(Tick);
+      }
+      if (CasterId != 0UL) {
+        output.WriteRawTag(16);
+        output.WriteUInt64(CasterId);
+      }
+      if (SkillId != 0) {
+        output.WriteRawTag(24);
+        output.WriteUInt32(SkillId);
+      }
+      hits_.WriteTo(ref output, _repeated_hits_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Tick != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Tick);
+      }
+      if (CasterId != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(CasterId);
+      }
+      if (SkillId != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(SkillId);
+      }
+      size += hits_.CalculateSize(_repeated_hits_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(SkillEvent other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Tick != 0) {
+        Tick = other.Tick;
+      }
+      if (other.CasterId != 0UL) {
+        CasterId = other.CasterId;
+      }
+      if (other.SkillId != 0) {
+        SkillId = other.SkillId;
+      }
+      hits_.Add(other.hits_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Tick = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            CasterId = input.ReadUInt64();
+            break;
+          }
+          case 24: {
+            SkillId = input.ReadUInt32();
+            break;
+          }
+          case 34: {
+            hits_.AddEntriesFrom(input, _repeated_hits_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Tick = input.ReadUInt32();
+            break;
+          }
+          case 16: {
+            CasterId = input.ReadUInt64();
+            break;
+          }
+          case 24: {
+            SkillId = input.ReadUInt32();
+            break;
+          }
+          case 34: {
+            hits_.AddEntriesFrom(ref input, _repeated_hits_codec);
             break;
           }
         }

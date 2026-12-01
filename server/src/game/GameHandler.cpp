@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <array>
+#include <tuple>
 
 #include "game.pb.h"
+#include "game/Combat.h"
 #include "game/Simulation.h"
 #include "net/Log.h"
 #include "net/Packet.h"
@@ -11,6 +13,9 @@
 namespace game {
 
 using net::PacketType;
+
+static_assert(kSkillSlots == std::tuple_size<decltype(net::PlayerState::skillReadyTick)>::value,
+              "PlayerState::skillReadyTick 크기와 kSkillSlots 가 같아야 한다");
 
 namespace {
 
@@ -42,6 +47,8 @@ bool GameHandler::OnPacket(net::Session& session, std::uint16_t type, const std:
             return HandleJoinRoom(session, data, size);
         case PacketType::MoveInput:
             return HandleMoveInput(session, data, size);
+        case PacketType::SkillRequest:
+            return HandleSkillRequest(session, data, size);
         default:
             // 모르는 타입이거나 서버 -> 클라 방향 전용 타입을 클라이언트가 보낸 경우.
             net::Log("[session %llu] rejected: unexpected packet type %u", Sid(session),
@@ -134,6 +141,10 @@ bool GameHandler::HandleJoinRoom(net::Session& session, const std::uint8_t* data
     player.dirX = 0.0f;
     player.dirZ = 0.0f;
     player.lastInputSeq = 0;
+    player.hp = kMaxHp;
+    player.respawnTick = 0;
+    player.skillReadyTick.fill(0);
+    player.lastSkillSeq = 0;
 
     room.members.push_back(session.shared_from_this());
     player.roomId = roomId;
@@ -191,6 +202,143 @@ bool GameHandler::HandleMoveInput(net::Session& session, const std::uint8_t* dat
     return true;
 }
 
+bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* data,
+                                     std::size_t size) {
+    cppgs::SkillRequest request;
+    if (!ParsePayload(request, data, size)) {
+        net::Log("[session %llu] rejected: malformed SkillRequest", Sid(session));
+        return false;
+    }
+
+    net::PlayerState& player = session.player();
+
+    // 폭주 감지: 한 틱 동안 받은 요청 수를 센다 (방에 없어도 센다).
+    if (player.skillTick != currentTick_) {
+        player.skillTick = currentTick_;
+        player.skillsInTick = 0;
+    }
+    if (++player.skillsInTick > kMaxSkillRequestsPerTick) {
+        net::Log("[session %llu] rejected: SkillRequest flood (> %d per tick)", Sid(session),
+                 kMaxSkillRequestsPerTick);
+        return false;
+    }
+
+    cppgs::SkillResult result;
+    result.set_request_seq(request.request_seq());
+    result.set_skill_id(request.skill_id());
+    // 한 번씩 의미가 있는 요청이라 거부할 때도 이유를 응답한다 (이동 입력과 달리 조용히 무시하지 않는다).
+    auto reject = [&](cppgs::SkillResultCode code, std::uint32_t readyTick) {
+        result.set_result(code);
+        result.set_ready_tick(readyTick);
+        session.SendMessage(PacketType::SkillResult, result);
+        return true;
+    };
+
+    // 검증 순서 (docs/protocol.md): 방 -> 요청 번호 -> 시전자/스킬/쿨타임 -> 대상 -> 거리
+    if (!player.loggedIn || player.roomId == 0) return reject(cppgs::SKILL_NOT_IN_ROOM, 0);
+    const auto room = rooms_.find(player.roomId);
+    if (room == rooms_.end()) return reject(cppgs::SKILL_NOT_IN_ROOM, 0);
+
+    if (request.request_seq() <= player.lastSkillSeq) return reject(cppgs::SKILL_STALE_REQUEST, 0);
+    player.lastSkillSeq = request.request_seq();  // 이후 어떤 이유로 거부되어도 이 번호는 쓴 것이다
+
+    const std::uint32_t skillId = request.skill_id();
+    const std::uint32_t readyTick = skillId < kSkillSlots ? player.skillReadyTick[skillId] : 0;
+    const SkillDef* skill = nullptr;
+    switch (CheckCast(skillId, player.hp > 0, currentTick_, readyTick, &skill)) {
+        case CastResult::Ok:
+            break;
+        case CastResult::CasterDead:
+            return reject(cppgs::SKILL_CASTER_DEAD, 0);
+        case CastResult::UnknownSkill:
+            return reject(cppgs::SKILL_UNKNOWN_SKILL, 0);
+        case CastResult::OnCooldown:
+            return reject(cppgs::SKILL_ON_COOLDOWN, readyTick);
+        default:
+            return reject(cppgs::SKILL_UNKNOWN_SKILL, 0);  // CheckCast 가 돌려주지 않는 값
+    }
+
+    const std::vector<std::shared_ptr<net::Session>> members = room->second.members;
+    auto toCombatant = [](const net::Session& s) {
+        Combatant c;
+        c.id = s.player().playerId;
+        c.position = Vec2{s.player().x, s.player().z};
+        c.hp = s.player().hp;
+        return c;
+    };
+    const Combatant caster = toCombatant(session);
+
+    std::vector<std::shared_ptr<net::Session>> victims;  // 이 시전에 맞는 사람
+    if (skill->kind == SkillKind::Target) {
+        std::shared_ptr<net::Session> targetSession;
+        for (const auto& member : members) {
+            if (member->player().playerId == request.target_id()) {
+                targetSession = member;
+                break;
+            }
+        }
+        Combatant target;
+        if (targetSession) target = toCombatant(*targetSession);
+
+        switch (CheckTarget(*skill, caster, targetSession ? &target : nullptr)) {
+            case CastResult::Ok:
+                victims.push_back(targetSession);
+                break;
+            case CastResult::TargetDead:
+                return reject(cppgs::SKILL_TARGET_DEAD, 0);
+            case CastResult::OutOfRange:
+                return reject(cppgs::SKILL_OUT_OF_RANGE, 0);
+            default:
+                return reject(cppgs::SKILL_INVALID_TARGET, 0);
+        }
+    } else {
+        // 범위 스킬: 대상은 클라이언트가 정하지 않고 서버가 계산한다 (target_id 는 무시).
+        std::vector<Combatant> others;
+        std::vector<std::shared_ptr<net::Session>> otherSessions;
+        for (const auto& member : members) {
+            if (member.get() == &session) continue;
+            others.push_back(toCombatant(*member));
+            otherSessions.push_back(member);
+        }
+        std::vector<std::size_t> indices;
+        CollectAreaVictims(*skill, caster, others, indices);
+        for (const std::size_t i : indices) victims.push_back(otherSessions[i]);
+    }
+
+    // 시전 성공: 쿨타임을 걸고 피해를 적용한다.
+    player.skillReadyTick[skillId] = ReadyTickAfterCast(currentTick_, *skill);
+
+    cppgs::SkillEvent event;
+    event.set_tick(currentTick_);
+    event.set_caster_id(player.playerId);
+    event.set_skill_id(skillId);
+    for (const auto& victim : victims) {
+        net::PlayerState& target = victim->player();
+        target.hp = ApplyDamage(target.hp, skill->damage);
+        if (target.hp == 0) {
+            target.respawnTick = currentTick_ + kRespawnTicks;
+            net::Log("[session %llu] %s was defeated by %s", Sid(*victim), target.nickname.c_str(),
+                     player.nickname.c_str());
+        }
+        cppgs::SkillHit* hit = event.add_hits();
+        hit->set_target_id(target.playerId);
+        hit->set_damage(static_cast<std::uint32_t>(skill->damage));
+        hit->set_hp_after(static_cast<std::uint32_t>(target.hp));
+    }
+    net::Log("[session %llu] %s cast %s (%zu hit)", Sid(session), player.nickname.c_str(), skill->name,
+             victims.size());
+
+    result.set_result(cppgs::SKILL_OK);
+    result.set_ready_tick(player.skillReadyTick[skillId]);
+    session.SendMessage(PacketType::SkillResult, result);
+
+    // 전송 중 세션이 닫혀도 안전하도록 미리 복사해 둔 멤버 목록으로 보낸다 (시전자 포함).
+    for (const auto& member : members) {
+        member->SendMessage(PacketType::SkillEvent, event);
+    }
+    return true;
+}
+
 void GameHandler::Tick(std::uint32_t tick) {
     currentTick_ = tick;
 
@@ -208,15 +356,29 @@ void GameHandler::Tick(std::uint32_t tick) {
         snapshot.set_tick(tick);
         for (const auto& member : members) {
             net::PlayerState& player = member->player();
-            const Vec2 next = Step({player.x, player.z}, {player.dirX, player.dirZ});
-            player.x = next.x;
-            player.z = next.z;
+
+            if (player.hp <= 0 && player.respawnTick != 0 && tick >= player.respawnTick) {
+                player.hp = kMaxHp;  // 스폰 위치에서 만피로 부활한다
+                player.respawnTick = 0;
+                const Vec2 spawn = SpawnPosition(player.spawnSlot);
+                player.x = spawn.x;
+                player.z = spawn.z;
+                net::Log("[session %llu] %s respawned (tick %u)", Sid(*member), player.nickname.c_str(),
+                         static_cast<unsigned>(tick));
+            }
+
+            if (player.hp > 0) {  // 사망 상태에서는 움직이지 않는다
+                const Vec2 next = Step({player.x, player.z}, {player.dirX, player.dirZ});
+                player.x = next.x;
+                player.z = next.z;
+            }
 
             cppgs::PlayerSnapshot* entry = snapshot.add_players();
             entry->set_player_id(player.playerId);
             entry->set_x(player.x);
             entry->set_z(player.z);
             entry->set_last_input_seq(player.lastInputSeq);
+            entry->set_hp(static_cast<std::uint32_t>(player.hp));
         }
 
         for (const auto& member : members) {

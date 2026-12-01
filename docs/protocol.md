@@ -1,4 +1,4 @@
-# 패킷 프로토콜 (M3)
+# 패킷 프로토콜 (M4)
 
 서버(C++)와 Unity 클라이언트(C#)가 공유하는 통신 규격입니다. 메시지 정의의 원본은 [`proto/game.proto`](../proto/game.proto)이고,
 이 문서는 전송 형식, 패킷 종류, 상태 규칙, 오류 처리 정책을 설명합니다.
@@ -46,6 +46,9 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | 8 | PlayerLeft | S → 같은 방의 다른 C | `PlayerLeft` |
 | 9 | MoveInput | C → S | `MoveInput` |
 | 10 | WorldSnapshot | S → 같은 방의 모든 C (매 틱) | `WorldSnapshot` |
+| 11 | SkillRequest | C → S | `SkillRequest` |
+| 12 | SkillResult | S → 요청한 C | `SkillResult` |
+| 13 | SkillEvent | S → 같은 방의 모든 C (시전자 포함) | `SkillEvent` |
 
 `type` 값은 서버의 `server/src/net/Packet.h`와 클라이언트의 `PacketProtocol.cs`에 같은 값으로 정의되어 있습니다.
 
@@ -61,10 +64,14 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | `PlayerJoined` | `PlayerInfo player = 1` | 같은 방에 새로 들어온 플레이어 |
 | `PlayerLeft` | `uint64 player_id = 1` | 같은 방에서 나간 플레이어 |
 | `MoveInput` | `uint32 seq = 1`, `float dir_x = 2`, `float dir_z = 3` | 이동 입력. 7장 참고 |
-| `PlayerSnapshot` | `uint64 player_id = 1`, `float x = 2`, `float z = 3`, `uint32 last_input_seq = 4` | 한 플레이어의 위치와 서버가 마지막으로 처리한 입력 번호 |
+| `PlayerSnapshot` | `uint64 player_id = 1`, `float x = 2`, `float z = 3`, `uint32 last_input_seq = 4`, `uint32 hp = 5` | 한 플레이어의 위치, 서버가 마지막으로 처리한 입력 번호, 현재 HP (0이면 사망) |
 | `WorldSnapshot` | `uint32 tick = 1`, `repeated PlayerSnapshot players = 2` | 방 전체 상태 (입장 순서, 본인 포함). 7장 참고 |
+| `SkillRequest` | `uint32 request_seq = 1`, `uint32 skill_id = 2`, `uint64 target_id = 3` | 스킬 사용 요청. 8장 참고 |
+| `SkillResult` | `uint32 request_seq = 1`, `SkillResultCode result = 2`, `uint32 skill_id = 3`, `uint32 ready_tick = 4` | 요청한 쪽에만 보내는 결과 |
+| `SkillHit` | `uint64 target_id = 1`, `uint32 damage = 2`, `uint32 hp_after = 3` | 맞은 대상 1명 |
+| `SkillEvent` | `uint32 tick = 1`, `uint64 caster_id = 2`, `uint32 skill_id = 3`, `repeated SkillHit hits = 4` | 성공한 시전을 방 전체에 알림 |
 
-### ResultCode
+### ResultCode (로그인, 방 입장)
 
 | 값 | 이름 | 의미 |
 | --- | --- | --- |
@@ -85,6 +92,8 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | 방 번호 | 1~1000. 방은 처음 입장할 때 만들어지고, 마지막 사람이 나가면 사라짐 |
 | 방 정원 | 4명 |
 | 서버 틱 | 20Hz (50ms) |
+| HP | 최대 100. 0이 되면 사망하고 60틱(3초) 뒤 스폰 위치에서 만피로 부활 |
+| 스킬 요청 폭주 | 한 틱(50ms) 동안 `SkillRequest`가 20개를 넘으면 연결 종료 |
 | 입력 폭주 | 한 틱(50ms) 동안 `MoveInput`이 100개를 넘으면 연결 종료 |
 | 유휴 타임아웃 | 기본 10초. 어떤 패킷이든 받으면 다시 시작. 클라이언트는 기본 3초 간격으로 Ping을 보냄 |
 | 송신 큐 상한 | 1024개 이상 적체되면 느린 클라이언트로 보고 연결 종료 |
@@ -102,6 +111,7 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | LoginRequest | 허용 | `RESULT_INVALID_STATE` | `RESULT_INVALID_STATE` |
 | JoinRoomRequest | `RESULT_INVALID_STATE` | 허용 | `RESULT_INVALID_STATE` |
 | MoveInput | 무시 (응답 없음) | 무시 (응답 없음) | 허용 |
+| SkillRequest | `SKILL_NOT_IN_ROOM` | `SKILL_NOT_IN_ROOM` | 허용 (8장의 검증을 거침) |
 
 - 방에서 나가는 요청은 아직 없습니다. 연결을 끊으면 방에서 나간 것으로 처리하고, 같은 방의 다른 플레이어에게 `PlayerLeft`를 보냅니다.
 - 연결이 어떤 이유로든 닫히면(정상 종료, 오류, 타임아웃, 잘못된 패킷) 방과 닉네임이 정리됩니다.
@@ -167,7 +177,64 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
   - 클라이언트 예측은 이 성질로 서버 틱과 로컬 틱을 대응시킵니다 (decisions.md 7.5): 입력 `s`의 첫 이동이 로컬 틱 `c`에서 적용됐고 서버에서 틱 `T`에 적용됐다면, 방향이 유지되는 동안 서버 틱 `T + k`는 로컬 틱 `c + k`에 해당합니다. 서버 위치에서 출발해 그 뒤의 입력을 다시 적용하면 현재 위치를 바로잡을 수 있습니다.
 - 플레이어가 나가면 `PlayerLeft`가 먼저 오고, 이후 스냅샷에서 빠집니다.
 
-## 8. 서버 실행 옵션
+## 8. 스킬과 전투 (M4)
+
+서버가 스킬 요청을 검증하고 **결과만** 클라이언트에 반영합니다. 선택지와 이유는 [decisions.md](decisions.md)의 8장에 있습니다.
+
+### 스킬 데이터
+
+사거리, 반경, 피해, 쿨타임은 [`proto/skills.csv`](../proto/skills.csv) 한 곳에 있고, `tools/gen_skills.py`가 서버(C++)와 클라이언트(C#) 코드를 생성합니다 (CI가 생성 결과가 최신인지 검사). 현재 값은 임시 값입니다.
+
+| id | 이름 | 종류 | 사거리 / 반경 | 피해 | 쿨타임 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | melee | 단일 대상 | 사거리 2 | 20 | 0.5초 (10틱) |
+| 2 | ranged | 단일 대상 | 사거리 12 | 25 | 3초 (60틱) |
+| 3 | burst | 내 주변 범위 | 반경 4 | 40 | 8초 (160틱) |
+
+- **단일 대상** 스킬은 클라이언트가 `target_id`를 보내고, 서버가 같은 방의 플레이어인지 확인하고 사거리를 검증합니다.
+- **범위** 스킬은 대상을 지정하지 않습니다. 서버가 시전자를 제외하고 살아 있으며 반경 안에 있는 사람을 계산합니다 (`target_id`는 무시). 그래서 "맞은 사람을 조작"하는 부정이 구조적으로 불가능합니다.
+- 대상은 같은 방의 다른 플레이어뿐입니다 (자유 대전).
+
+### 검증 순서
+
+처음 걸린 사유로 거부하고 `SkillResult`로 이유를 응답합니다. 거부된 요청은 쿨타임을 쓰지 않고 아무에게도 알리지 않으며 피해도 없습니다.
+
+| 순서 | 확인 | 거부 코드 |
+| --- | --- | --- |
+| 1 | 로그인했고 방에 있는가 | `SKILL_NOT_IN_ROOM` |
+| 2 | `request_seq`가 이전에 받은 값보다 큰가 | `SKILL_STALE_REQUEST` |
+| 3 | 시전자가 살아 있는가 | `SKILL_CASTER_DEAD` |
+| 4 | 스킬 번호가 있는가 | `SKILL_UNKNOWN_SKILL` |
+| 5 | 쿨타임이 끝났는가 | `SKILL_ON_COOLDOWN` (`ready_tick`에 다시 쓸 수 있는 틱) |
+| 6 | (단일 대상) 대상이 같은 방의 다른 플레이어인가. `target_id`가 없거나 0이거나 본인이면 포함 | `SKILL_INVALID_TARGET` |
+| 7 | (단일 대상) 대상이 살아 있는가 | `SKILL_TARGET_DEAD` |
+| 8 | (단일 대상) 거리가 사거리 이하인가 (같으면 통과) | `SKILL_OUT_OF_RANGE` |
+
+- 해석할 수 없는 `SkillRequest`(protobuf 파싱 실패)는 6장 정책대로 연결을 끊습니다. 클라이언트가 보낼 수 없는 `SkillResult`, `SkillEvent`도 같습니다.
+- **요청 번호**: `request_seq`는 1부터 늘려 가야 하고, 이전에 처리한 번호 이하이면 처리하지 않고 `SKILL_STALE_REQUEST`로 응답합니다. 번호는 순서 1을 통과한 요청이면 거부되더라도 소비됩니다. 같은 요청을 다시 보내도 두 번 시전되지 않게 하는 장치입니다.
+- **쿨타임은 서버 틱으로 셉니다.** 요청을 처리하는 시점의 서버 틱을 `N`이라 하면, 성공한 시전은 `ready_tick = N + 쿨타임 틱`을 남기고 `N`이 `ready_tick` 이상일 때만 다시 쓸 수 있습니다 (한 틱 전이면 거부, 그 틱이면 허용). 벽시계가 아니라 틱이라서 결정적입니다. 쿨타임은 플레이어와 스킬 번호별로 따로 셉니다.
+- 폭주: 한 틱에 20개를 넘는 요청은 연결을 끊습니다 (쿨타임이 있는 스킬을 그보다 빨리 보낼 이유가 없음).
+
+### 응답과 알림
+
+- 시전자에게 `SkillResult`: 성공이면 `SKILL_OK`와 `ready_tick`, 거부면 사유.
+- 성공한 시전만 같은 방 모두에게 `SkillEvent`: 처리한 틱, 시전자, 스킬, 맞은 대상별 `damage`와 `hp_after`. 범위 스킬에서 아무도 맞지 않으면 `hits`가 비어 있습니다. 시전자도 받습니다.
+- 응답은 이동 입력과 달리 거부 사유를 알려 줍니다. 이동 입력은 연속 스트림이라 조용히 무시하지만, 스킬 요청은 한 번씩 의미가 있어서 6장의 "값 오류는 응답한다" 정책을 따릅니다.
+
+### HP, 사망, 부활
+
+- 모든 플레이어의 HP는 방에 입장할 때 100이고, 스냅샷의 `hp`로 항상 알 수 있습니다.
+- 피해로 HP가 0이 되면 사망합니다: 그 틱의 `SkillEvent`에 `hp_after = 0`이 담기고, 이후 이동할 수 없고 스킬을 쓸 수 없으며(`SKILL_CASTER_DEAD`) 다른 사람의 대상이 될 수 없습니다(`SKILL_TARGET_DEAD`).
+- 사망한 틱으로부터 60틱(3초) 뒤 스폰 위치에서 HP 100으로 부활합니다. 쿨타임은 부활해도 유지됩니다.
+- 사망 중에 보낸 이동 입력은 방향으로 저장되고, 부활한 뒤부터 적용됩니다.
+
+### 클라이언트 지침
+
+- 데미지, HP 변화, 사망은 **서버의 `SkillEvent`와 스냅샷으로만** 반영하고 예측하지 않습니다.
+- 시전 직후 쿨타임 표시는 낙관적으로 시작해도 되지만, `SkillResult`의 `ready_tick`이 항상 우선합니다.
+- 클라이언트 예측(7장)은 서버가 사망한 플레이어를 움직이지 않으므로, 스냅샷에서 `hp = 0`이면 예측 이동을 멈추고 서버 위치를 따라야 합니다.
+
+## 9. 서버 실행 옵션
 
 ```
 cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600]
@@ -175,9 +242,10 @@ cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600]
 
 기본값은 포트 7777, 유휴 타임아웃 10초입니다.
 
-## 9. 검증
+## 10. 검증
 
 - `tools/test_m1.py`: 연결 계층 (프레이밍, 하트비트, 유휴 종료, 크기 제한)
 - `tools/test_m2.py`: 로그인, 방 입장/퇴장, 알림, 정원, 잘못된 패킷 정책. 프로토콜 라이브러리 없이 와이어 형식을 직접 인코딩하므로 서버의 protobuf 구현과 독립적으로 형식을 검증합니다.
 - `tools/test_m3.py`: 틱 주기, 한 틱 이동량, 속도·아레나 제한, 입력 무시 규칙, 스폰, 방 격리, 입력 폭주 차단, 20명 동시 이동
-- `server/tests/simulation_test.cpp`: 이동 계산 함수의 단위 테스트 (`ctest`)
+- `tools/test_m4.py`: 스킬 검증(쿨타임, 사거리 경계, 대상, 범위 피해자), **조작된 요청 거부**(없는 스킬, 없는·다른 방·죽은·본인 대상, 재전송한 요청 번호, 방 입장 전 시전, 사망 중 시전, 잘못된 protobuf, 폭주), HP·사망·부활, 이벤트 전달 범위
+- `server/tests/simulation_test.cpp`, `server/tests/combat_test.cpp`: 이동 계산과 전투 규칙(쿨타임·사거리·반경 경계, 검증 순서)의 단위 테스트 (`ctest`)

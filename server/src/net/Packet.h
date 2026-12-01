@@ -30,6 +30,10 @@ enum class PacketType : std::uint16_t {
 
     MoveInput = 9,          // 클라 -> 서버 (이동 입력)
     WorldSnapshot = 10,     // 서버 -> 같은 방의 모든 클라 (매 틱)
+
+    SkillRequest = 11,      // 클라 -> 서버
+    SkillResult = 12,       // 서버 -> 요청한 클라
+    SkillEvent = 13,        // 서버 -> 같은 방의 모든 클라
 };
 
 struct PacketHeader {

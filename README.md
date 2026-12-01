@@ -11,7 +11,7 @@ C++ 서버 권위(server-authoritative) 구조의 게임 서버와 Unity 클라�
 | M1 접속 기반 | 서버와 테스트 완료 (Linux/Windows CI 통과). **Unity 에디터에서의 실제 접속 확인이 남음** |
 | M2 프로토콜 | 서버, 패킷 정의서, 테스트 완료. C# 클라이언트는 .NET에서 서버와의 통신을 확인함. **Unity 에디터 확인이 남음** |
 | M3 동기화 | 서버 시뮬레이션(20Hz 틱, 입력 기반 이동, 방별 스냅샷), 클라이언트 보간, 클라이언트 예측과 서버 보정, 데모 컴포넌트 구현·테스트 완료. **Unity 에디터에서의 확인이 남음** |
-| M4 스킬 검증 | 예정 |
+| M4 스킬 검증 | **서버 검증 구현·테스트 완료** (쿨타임, 사거리, 대상, 요청 번호, 조작된 요청 거부, HP·사망·부활, 이벤트). 지연 보상과 클라이언트 연동은 예정 |
 | M5 마무리 | 예정 |
 
 ## 목표
@@ -42,6 +42,7 @@ C++ 서버 권위(server-authoritative) 구조의 게임 서버와 Unity 클라�
 - [x] 비동기 IO: **standalone Asio**. IOCP는 학습용 샘플(`samples/iocp-echo`)로 별도 구현해 비교
 - [x] 직렬화: **protobuf 3.21.12** (C++은 lite 런타임, Unity는 Google.Protobuf)
 - [x] 클라: 전용 샌드박스 씬 (필요한 코드만 이식)
+- [x] 스킬: 서버가 쿨타임(서버 틱 기준)·사거리·대상을 검증하고 결과만 반영. 스킬 수치는 `proto/skills.csv` 한 곳에서 C++/C# 코드를 생성
 - [x] 이동 동기화: 위치가 아니라 **입력**을 보내고 서버가 **20Hz 틱**으로 시뮬레이션, 전송은 TCP 유지. 클라이언트는 다른 플레이어를 **보간**하고 내 캐릭터는 **예측 + 서버 보정**
 
 선택한 이유와 포기한 것은 [docs/decisions.md](docs/decisions.md)에 정리했습니다.
@@ -50,7 +51,7 @@ C++ 서버 권위(server-authoritative) 구조의 게임 서버와 Unity 클라�
 
 ```
 server/          C++ 서버 (CMake)
-proto/           패킷 정의(.proto) 원본
+proto/           패킷 정의(.proto)와 스킬 데이터(skills.csv) 원본
 client-unity/    Unity 샌드박스 클라이언트
 samples/         학습용 독립 샘플 (iocp-echo: Windows IOCP 에코 서버)
 docs/            패킷 프로토콜, 기술 결정 기록 (이후 아키텍처, 트러블슈팅 로그)
@@ -78,6 +79,8 @@ Windows(Visual Studio)에서는 실행 파일이 `build/Release/cppgameserver.ex
 python3 tools/test_m1.py --server build/cppgameserver    # 연결 계층
 python3 tools/test_m2.py --server build/cppgameserver    # 로그인, 방, 잘못된 패킷
 python3 tools/test_m3.py --server build/cppgameserver    # 틱, 이동 입력, 스냅샷
+python3 tools/test_m4.py --server build/cppgameserver    # 스킬 검증, 조작된 요청 거부, 사망·부활
+python3 tools/gen_skills.py --check                      # 생성된 스킬 테이블이 proto/skills.csv 와 일치하는지
 dotnet run --project tools/client-tests -c Release -- unit server/tests/movement_vectors.txt    # 클라이언트 보간, 입력 전송, 예측 (.NET 8, Unity 불필요)
 ctest --test-dir build --output-on-failure               # 이동 계산 단위 테스트 (Windows는 -C Release 추가)
 ```

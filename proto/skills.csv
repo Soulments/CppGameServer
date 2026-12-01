@@ -1,0 +1,13 @@
+# 스킬 데이터: 서버(C++)와 클라이언트(C#)가 공유하는 단일 원본.
+# 고친 뒤에는 python3 tools/gen_skills.py 로 C++/C# 코드를 다시 생성한다 (CI 가 생성 결과가 최신인지 검사한다).
+#
+# kind     target = 클라이언트가 대상 id 를 지정하고 서버가 사거리를 검증하는 단일 대상 스킬
+#          area   = 시전자 중심 범위 스킬. 대상은 지정하지 않고 서버가 반경 안의 피해자를 계산한다
+# range    target 스킬의 사거리 (area 는 0)
+# radius   area 스킬의 반경 (target 은 0)
+# damage   피해량 (정수)
+# cooldown_seconds  재사용 대기 시간. 서버 틱(20Hz) 단위로 올림해서 쓴다
+id,name,kind,range,radius,damage,cooldown_seconds
+1,melee,target,2.0,0,20,0.5
+2,ranged,target,12.0,0,25,3.0
+3,burst,area,0,4.0,40,8.0

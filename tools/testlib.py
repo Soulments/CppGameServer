@@ -25,6 +25,9 @@ PLAYER_JOINED = 7
 PLAYER_LEFT = 8
 MOVE_INPUT = 9
 WORLD_SNAPSHOT = 10
+SKILL_REQUEST = 11
+SKILL_RESULT = 12
+SKILL_EVENT = 13
 
 MAX_PAYLOAD = 4096
 
@@ -35,12 +38,26 @@ MOVE_SPEED = 5.0
 ARENA_HALF_SIZE = 20.0
 STEP = MOVE_SPEED * TICK_SECONDS  # 한 틱 이동 거리 0.25
 
+# 전투 상수 (server/src/game/Combat.h)
+MAX_HP = 100
+RESPAWN_TICKS = 60
+
 RESULT_OK = 0
 RESULT_INVALID_STATE = 1
 RESULT_INVALID_NICKNAME = 2
 RESULT_DUPLICATE_NICKNAME = 3
 RESULT_INVALID_ROOM = 4
 RESULT_ROOM_FULL = 5
+
+SKILL_OK = 0
+SKILL_NOT_IN_ROOM = 1
+SKILL_STALE_REQUEST = 2
+SKILL_CASTER_DEAD = 3
+SKILL_UNKNOWN_SKILL = 4
+SKILL_ON_COOLDOWN = 5
+SKILL_INVALID_TARGET = 6
+SKILL_TARGET_DEAD = 7
+SKILL_OUT_OF_RANGE = 8
 
 
 def pack(ptype, payload=b""):
@@ -256,6 +273,7 @@ def parse_snapshot(payload):
                 "x": get_float(pf, 2),
                 "z": get_float(pf, 3),
                 "seq": get_varint(pf, 4),
+                "hp": get_varint(pf, 5),
             }
         )
     return get_varint(f, 1), players
@@ -316,6 +334,53 @@ def recv_skipping(sock_or_stream, skip=(WORLD_SNAPSHOT,), timeout=3.0):
             raise socket.timeout("no packet within %.1fs" % timeout)
         if packet[0] not in skip:
             return packet
+
+
+def skill_request(request_seq, skill_id, target_id=0):
+    return pack(SKILL_REQUEST, field_varint(1, request_seq) + field_varint(2, skill_id) + field_varint(3, target_id))
+
+
+def parse_skill_result(payload):
+    f = decode_message(payload)
+    return {
+        "seq": get_varint(f, 1),
+        "result": get_varint(f, 2),
+        "skill": get_varint(f, 3),
+        "ready_tick": get_varint(f, 4),
+    }
+
+
+def parse_skill_event(payload):
+    f = decode_message(payload)
+    hits = []
+    for raw in f.get(4, []):
+        hf = decode_message(raw)
+        hits.append({"target": get_varint(hf, 1), "damage": get_varint(hf, 2), "hp_after": get_varint(hf, 3)})
+    return {"tick": get_varint(f, 1), "caster": get_varint(f, 2), "skill": get_varint(f, 3), "hits": hits}
+
+
+def load_skills():
+    """proto/skills.csv (서버와 같은 데이터 원본)를 {id: {...}} 로 읽는다. 쿨타임은 서버와 같은 규칙으로 틱으로 올림한다."""
+    import csv
+    import math
+    import os
+
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "proto", "skills.csv")
+    with open(path, encoding="utf-8", newline="") as f:
+        lines = [line for line in f if line.strip() and not line.lstrip().startswith("#")]
+    skills = {}
+    for row in csv.DictReader(lines):
+        sid = int(row["id"])
+        skills[sid] = {
+            "id": sid,
+            "name": row["name"].strip(),
+            "kind": row["kind"].strip(),
+            "range": float(row["range"]),
+            "radius": float(row["radius"]),
+            "damage": int(row["damage"]),
+            "cooldown_ticks": max(1, math.ceil(float(row["cooldown_seconds"]) * TICK_RATE - 1e-9)),
+        }
+    return skills
 
 
 def login(sock, nickname):
