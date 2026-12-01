@@ -222,7 +222,7 @@ public static partial class Program
             p.OnSnapshot(8, -4.5f, -5f, 1, alive: false);
             Check(p.IsDead && Math.Abs(p.X - -4.5f) < 1e-6f, "dead snapshot: snapped to the server position " + p.X);
             float frozen = p.X;
-            for (int i = 0; i < 40; i++) { now += Dt; p.Update(now, 1f, 0f); }  // 입력은 계속 누르고 있다
+            for (int i = 0; i < 62; i++) { now += Dt; p.Update(now, 1f, 0f); }  // 입력은 계속 누르고 있다 (서버 틱 8 -> 70 만큼 로컬 틱도 진행)
             Check(Math.Abs(p.X - frozen) < 1e-6f && Math.Abs(p.DisplayX - frozen) < 1e-6f, "no predicted movement while dead: x = " + p.X);
             Check(sent.Count == 1, "input is still sent only on change (the server keeps the direction for the respawn)");
 

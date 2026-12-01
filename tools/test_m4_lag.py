@@ -24,6 +24,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_m4  # noqa: E402
 from test_m4 import BURST, MELEE, RANGED, SKILLS, Player, close_to, new_room  # noqa: E402
 from testlib import (  # noqa: E402
+    ServerProcess,
+    free_port,
     SKILL_OK,
     SKILL_ON_COOLDOWN,
     SKILL_OUT_OF_RANGE,
@@ -294,7 +296,38 @@ def test_the_caster_position_is_never_rewound(port):
     raise AssertionError(f"could not set up the scenario in {ATTEMPTS} attempts")
 
 
+SERVER_PATH = None
+
+
+def with_server(max_rewind):
+    """되감기 상한을 다르게 준 서버를 따로 띄워서 (서버, 포트) 를 돌려준다."""
+    port = free_port()
+    server = ServerProcess(SERVER_PATH, port, 30, extra_args=(max_rewind,))
+    server.wait_ready()
+    return server, port
+
+
+def test_the_rewind_limit_is_a_server_option(port):
+    """서버를 시작할 때 정한 상한이 그대로 적용된다 (클라이언트가 바꿀 수 없다). 0 이면 지연 보상이 꺼진다."""
+    for limit in (0, 2, 8):
+        server, p = with_server(limit)
+        try:
+            with LagRoom(p) as (a, b):
+                a.poll(0.6)  # 틱이 충분히 쌓이게 한다
+                for back in (0, 1, 2, 3, 5, 8, 12):
+                    view = max(1, a.tick - back)  # 요청을 보내기 전에 정한다 (기다리는 동안 a.tick 이 바뀐다)
+                    result = a.cast_view_and_wait(MELEE, b.id, view)
+                    now = result["tick"]
+                    expected = now if view >= now else max(view, now - limit)
+                    assert result["used_view_tick"] == expected, (limit, back, view, result)
+                    assert now - result["used_view_tick"] <= limit, (limit, result)
+                    a.poll(0.02)
+        finally:
+            server.stop()
+
+
 TESTS = [
+    test_the_rewind_limit_is_a_server_option,
     test_melee_rejected_without_compensation_and_accepted_with_it,
     test_ranged_rejected_without_compensation_and_accepted_with_it,
     test_area_skill_uses_the_rewound_position_of_victims,
@@ -310,6 +343,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--server", required=True, help="서버 실행 파일 경로")
     args = parser.parse_args()
+    global SERVER_PATH
+    SERVER_PATH = args.server
     return run_suite(args.server, test_m4.IDLE_TIMEOUT, TESTS, "M4 lag compensation")
 
 

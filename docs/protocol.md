@@ -257,10 +257,10 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 ## 9. 서버 실행 옵션
 
 ```
-cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600]
+cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15]
 ```
 
-기본값은 포트 7777, 유휴 타임아웃 10초입니다.
+기본값은 포트 7777, 유휴 타임아웃 10초, 지연 보상 되감기 상한 4틱(200ms)입니다. `maxRewindTicks`는 8장의 지연 보상 상한이고 0이면 지연 보상을 끕니다 (측정과 비교용: `tools/measure.py`). 서버를 시작할 때만 정하고 클라이언트가 바꿀 수 없습니다.
 
 ## 10. 검증
 

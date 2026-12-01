@@ -19,6 +19,8 @@ namespace CppGameServer.Sync
     ///  따라서 어떤 seq 가 처음 보인 스냅샷의 서버 틱 T_s 는 "그 입력의 첫 이동이 적용된 틱"이고, 로컬에서 그 입력의 첫 이동이
     ///  적용된 틱 c_s 와 같은 이동이다. 이후 서버 틱 T 는 로컬 틱 c_s + (T - T_s) 에 대응한다 (방향이 유지되는 동안).
     ///  이 방식은 왕복 지연 추정이 필요 없다. 지연이 바뀌어도 입력을 바꿀 때마다 대응이 다시 맞춰진다.
+    ///  지연이 아주 작으면(LAN, 루프백) 스냅샷이 대응하는 로컬 틱이 실행되기 전에 도착할 수 있다. 이때는 스냅으로 맞추지 않고
+    ///  보관했다가 그 틱이 지난 뒤에 비교한다 (DeferredCount).
     ///  한계: 같은 방향을 오래 유지하는 동안 지연이 크게 바뀌면 다음 입력 전까지 대응이 어긋나 작은 보정이 생길 수 있다.
     ///
     /// 사망 (docs/protocol.md 8장)
@@ -50,6 +52,14 @@ namespace CppGameServer.Sync
 
         private readonly Entry[] _history = new Entry[HistorySize];
         private readonly Dictionary<uint, uint> _seqTick = new Dictionary<uint, uint>();  // seq -> 첫 이동이 적용되는 로컬 틱
+        private struct Deferred
+        {
+            public uint ClientTick;
+            public float X, Z;
+        }
+
+        private const int MaxDeferred = 16;
+        private readonly List<Deferred> _deferred = new List<Deferred>();
         private readonly MoveInputSender _sender;
         private readonly Func<MoveVector, MoveVector, MoveVector> _step;
 
@@ -93,6 +103,9 @@ namespace CppGameServer.Sync
         public int CorrectionCount { get; private set; }
         public int AgreementCount { get; private set; }
         public int SnapCount { get; private set; }
+
+        /// <summary>대응하는 로컬 틱이 아직 없어서 나중에 비교하려고 보관한 스냅샷 수 (지연이 아주 작을 때만 생긴다).</summary>
+        public int DeferredCount { get; private set; }
         public float LastCorrection { get; private set; }
         public float MaxCorrection { get; private set; }
 
@@ -124,6 +137,7 @@ namespace CppGameServer.Sync
                 steps++;
             }
             if (_accum >= Dt) _accum = 0;  // 따라잡을 수 없을 만큼 밀렸다: 밀린 틱은 포기한다
+            if (steps > 0) ProcessDeferred();
 
             double decay = Math.Exp(-elapsed / SmoothingSeconds);
             _offsetX = (float)(_offsetX * decay);
@@ -164,12 +178,27 @@ namespace CppGameServer.Sync
             _dead = false;
 
             uint clientTick;
-            if (!TryMapTick(serverTick, lastInputSeq, out clientTick))
+            switch (TryMapTick(serverTick, lastInputSeq, out clientTick))
             {
-                SnapTo(x, z);
-                return;
+                case MapResult.LocalBehind:
+                    // 지연이 아주 작으면(LAN, 루프백) 서버가 처리한 입력을 로컬 틱이 아직 실행하기 전에 스냅샷이 온다.
+                    // 틀린 것이 아니라 비교할 로컬 기록이 아직 없는 것이다. 스냅으로 맞추면 화면이 튀고, 그냥 버리면 오차가
+                    // 영원히 보정되지 않으므로(스냅샷이 매번 로컬 틱보다 먼저 오는 위상일 수 있다) 보관했다가 그 틱이 지난 뒤 비교한다.
+                    DeferredCount++;
+                    _deferred.Add(new Deferred { ClientTick = clientTick, X = x, Z = z });
+                    if (_deferred.Count > MaxDeferred) _deferred.RemoveAt(0);
+                    return;
+                case MapResult.Unknown:
+                    SnapTo(x, z);
+                    return;
             }
 
+            Compare(clientTick, x, z);
+        }
+
+        // 서버 위치를 같은 로컬 틱의 예측 위치와 비교해서 일치하면 두고, 다르면 다시 계산한다.
+        private void Compare(uint clientTick, float x, float z)
+        {
             Entry mapped = _history[clientTick % HistorySize];
             if (Math.Abs(x - mapped.X) <= AgreeEpsilon && Math.Abs(z - mapped.Z) <= AgreeEpsilon)
             {
@@ -180,11 +209,26 @@ namespace CppGameServer.Sync
             Reconcile(clientTick, x, z);
         }
 
+        // 로컬 틱이 따라온 보관 중인 스냅샷을 비교한다 (순서대로).
+        private void ProcessDeferred()
+        {
+            int done = 0;
+            while (done < _deferred.Count && _deferred[done].ClientTick <= _tick)
+            {
+                Deferred d = _deferred[done++];
+                Entry e = _history[d.ClientTick % HistorySize];
+                if (!e.Used || e.Tick != d.ClientTick) continue;  // 기록이 지워졌다 (스냅 등): 버린다
+                Compare(d.ClientTick, d.X, d.Z);
+            }
+            if (done > 0) _deferred.RemoveRange(0, done);
+        }
+
         /// <summary>모든 상태를 지우고 다음 스냅샷부터 다시 시작한다 (재접속 등).</summary>
         public void Reset()
         {
             Array.Clear(_history, 0, _history.Length);
             _seqTick.Clear();
+            _deferred.Clear();
             _initialized = false;
             _tick = 0;
             _accum = 0;
@@ -210,7 +254,14 @@ namespace CppGameServer.Sync
             Store(_tick, direction.X, direction.Z, _x, _z);
         }
 
-        private bool TryMapTick(uint serverTick, uint lastInputSeq, out uint clientTick)
+        private enum MapResult
+        {
+            Ok,
+            LocalBehind,  // 대응하는 로컬 틱이 아직 오지 않았다
+            Unknown,      // 알 수 없는 입력 번호이거나 기록이 남아 있지 않다
+        }
+
+        private MapResult TryMapTick(uint serverTick, uint lastInputSeq, out uint clientTick)
         {
             clientTick = 0;
             if (lastInputSeq == 0)
@@ -222,14 +273,14 @@ namespace CppGameServer.Sync
             else
             {
                 uint inputTick;
-                if (!_seqTick.TryGetValue(lastInputSeq, out inputTick)) return false;  // 모르는 입력 번호
+                if (!_seqTick.TryGetValue(lastInputSeq, out inputTick)) return MapResult.Unknown;  // 모르는 입력 번호
                 clientTick = inputTick + (serverTick - _anchorServerTick);
             }
 
-            if (clientTick > _tick) return false;                          // 로컬 틱이 서버보다 뒤처졌다
-            if (_tick - clientTick >= HistorySize - 1) return false;        // 기록이 남아 있지 않다
+            if (clientTick > _tick) return MapResult.LocalBehind;                 // 로컬 틱이 서버보다 뒤처졌다
+            if (_tick - clientTick >= HistorySize - 1) return MapResult.Unknown;  // 기록이 남아 있지 않다
             Entry e = _history[clientTick % HistorySize];
-            return e.Used && e.Tick == clientTick;
+            return e.Used && e.Tick == clientTick ? MapResult.Ok : MapResult.Unknown;
         }
 
         private void Reconcile(uint clientTick, float serverX, float serverZ)
@@ -274,6 +325,7 @@ namespace CppGameServer.Sync
 
         private void SnapTo(float x, float z)
         {
+            _deferred.Clear();
             Array.Clear(_history, 0, _history.Length);
             _x = _prevX = x;
             _z = _prevZ = z;

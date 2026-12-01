@@ -12,7 +12,7 @@ C++ 서버 권위(server-authoritative) 구조의 게임 서버와 Unity 클라�
 | M2 프로토콜 | 서버, 패킷 정의서, 테스트 완료. C# 클라이언트는 .NET에서 서버와의 통신을 확인함. **Unity 에디터 확인이 남음** |
 | M3 동기화 | 서버 시뮬레이션(20Hz 틱, 입력 기반 이동, 방별 스냅샷), 클라이언트 보간, 클라이언트 예측과 서버 보정, 데모 컴포넌트 구현·테스트 완료. **Unity 에디터에서의 확인이 남음** |
 | M4 스킬 검증 | **서버 검증, 지연 보상, 클라이언트 연동 구현·테스트 완료** (쿨타임, 사거리, 대상, 요청 번호, 조작된 요청 거부, HP·사망·부활, 이벤트, 제한된 되감기 200ms, 스킬 요청과 쿨타임 모델, 화면 시각에 맞춘 이벤트 표시, 사망 시 예측 정지). **Unity 에디터 확인이 남음** |
-| M5 마무리 | 예정 |
+| M5 마무리 | 지연·손실 측정 도구와 결과([docs/measurements.md](docs/measurements.md)), 아키텍처 문서, 트러블슈팅 로그, 데모 안내 완료. **데모 영상과 `v0.1.0` 태그가 남음** |
 
 ## 목표
 
@@ -54,8 +54,8 @@ server/          C++ 서버 (CMake)
 proto/           패킷 정의(.proto)와 스킬 데이터(skills.csv) 원본
 client-unity/    Unity 샌드박스 클라이언트
 samples/         학습용 독립 샘플 (iocp-echo: Windows IOCP 에코 서버)
-docs/            패킷 프로토콜, 기술 결정 기록 (이후 아키텍처, 트러블슈팅 로그)
-tools/           통합 테스트, 클라이언트 로직 테스트(.NET), 지연 프록시 (이후 지연·손실 측정)
+docs/            아키텍처, 패킷 프로토콜, 기술 결정, 측정 결과, 트러블슈팅 로그, 데모 안내
+tools/           통합 테스트, 클라이언트 로직 테스트(.NET), 지연·손실 프록시, 측정 도구
 ```
 
 ## 빌드와 실행 (서버)
@@ -80,7 +80,8 @@ python3 tools/test_m1.py --server build/cppgameserver    # 연결 계층
 python3 tools/test_m2.py --server build/cppgameserver    # 로그인, 방, 잘못된 패킷
 python3 tools/test_m3.py --server build/cppgameserver    # 틱, 이동 입력, 스냅샷
 python3 tools/test_m4.py --server build/cppgameserver    # 스킬 검증, 조작된 요청 거부, 사망·부활
-python3 tools/test_m4_lag.py --server build/cppgameserver  # 지연 보상: 보상 없음/있음 비교, 위조한 틱
+python3 tools/test_m4_lag.py --server build/cppgameserver  # 지연 보상: 보상 없음/있음 비교, 위조한 틱, 상한 옵션
+python3 tools/test_proxy.py --server build/cppgameserver   # 측정에 쓰는 지연·손실 프록시 자체의 검증
 python3 tools/gen_skills.py --check                      # 생성된 스킬 테이블이 proto/skills.csv 와 일치하는지
 dotnet run --project tools/client-tests -c Release -- unit server/tests/movement_vectors.txt    # 클라이언트 보간, 입력 전송, 예측 (.NET 8, Unity 불필요)
 ctest --test-dir build --output-on-failure               # 이동 계산 단위 테스트 (Windows는 -C Release 추가)
@@ -113,7 +114,21 @@ Unity 프로젝트 파일(`ProjectSettings/`, `Packages/`)은 아직 없습니�
 `ProjectSettings/`와 `Packages/`를 `client-unity/`로 복사하고, Unity Hub의 "Add project from disk"로 `client-unity/`를 열면 됩니다.
 접속 확인은 서버를 먼저 실행한 뒤 플레이하고, 클라이언트 2개는 에디터와 빌드를 함께 실행해서 확인합니다.
 
+## 측정
+
+네트워크 조건(지연, 지터, 손실)에서의 입력 반응, 예측 보정, 지연 보상 승인률과 서버 부하를 숫자로 재현할 수 있습니다. 결과와 해석은 [docs/measurements.md](docs/measurements.md)에 있습니다.
+
+```bash
+dotnet build tools/client-tests -c Release
+python3 tools/measure.py --server build/cppgameserver [--only direct,rtt100]     # 조건별 클라이언트 측정 (조건당 1분 안팎)
+python3 tools/measure_load.py --server build/cppgameserver --clients 8,40,100,200   # 동시 접속자 수에 따른 틱 처리 시간과 CPU
+```
+
 ## 문서
 
+- [docs/architecture.md](docs/architecture.md): 구성 요소, 스레드 모델, 틱 흐름, 이동·스킬 데이터 흐름, 검증 체계
 - [docs/protocol.md](docs/protocol.md): 패킷 형식, 메시지, 상태 규칙, 잘못된 패킷 처리 정책
 - [docs/decisions.md](docs/decisions.md): 기술 결정과 그 이유
+- [docs/measurements.md](docs/measurements.md): 지연·손실 조건별 측정과 서버 부하 측정
+- [docs/troubleshooting.md](docs/troubleshooting.md): 개발 중 만난 문제와 해결
+- [docs/demo.md](docs/demo.md): 데모 실행 방법과 촬영 체크리스트

@@ -34,6 +34,9 @@ jobs:
       - name: Integration test (M4 lag compensation)
         run: python3 tools/test_m4_lag.py --server build/cppgameserver
 
+      - name: Latency and loss proxy self-test
+        run: python3 tools/test_proxy.py --server build/cppgameserver
+
       - name: Generated skill tables are up to date
         run: python3 tools/gen_skills.py --check
 
