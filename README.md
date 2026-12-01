@@ -11,7 +11,7 @@ C++ 서버 권위(server-authoritative) 구조의 게임 서버와 Unity 클라�
 | M1 접속 기반 | 서버와 테스트 완료 (Linux/Windows CI 통과). **Unity 에디터에서의 실제 접속 확인이 남음** |
 | M2 프로토콜 | 서버, 패킷 정의서, 테스트 완료. C# 클라이언트는 .NET에서 서버와의 통신을 확인함. **Unity 에디터 확인이 남음** |
 | M3 동기화 | 서버 시뮬레이션(20Hz 틱, 입력 기반 이동, 방별 스냅샷), 클라이언트 보간, 클라이언트 예측과 서버 보정, 데모 컴포넌트 구현·테스트 완료. **Unity 에디터에서의 확인이 남음** |
-| M4 스킬 검증 | **서버 검증 구현·테스트 완료** (쿨타임, 사거리, 대상, 요청 번호, 조작된 요청 거부, HP·사망·부활, 이벤트). 지연 보상과 클라이언트 연동은 예정 |
+| M4 스킬 검증 | **서버 검증과 지연 보상 구현·테스트 완료** (쿨타임, 사거리, 대상, 요청 번호, 조작된 요청 거부, HP·사망·부활, 이벤트, 제한된 되감기 200ms). 클라이언트 연동은 예정 |
 | M5 마무리 | 예정 |
 
 ## 목표
@@ -80,6 +80,7 @@ python3 tools/test_m1.py --server build/cppgameserver    # 연결 계층
 python3 tools/test_m2.py --server build/cppgameserver    # 로그인, 방, 잘못된 패킷
 python3 tools/test_m3.py --server build/cppgameserver    # 틱, 이동 입력, 스냅샷
 python3 tools/test_m4.py --server build/cppgameserver    # 스킬 검증, 조작된 요청 거부, 사망·부활
+python3 tools/test_m4_lag.py --server build/cppgameserver  # 지연 보상: 보상 없음/있음 비교, 위조한 틱
 python3 tools/gen_skills.py --check                      # 생성된 스킬 테이블이 proto/skills.csv 와 일치하는지
 dotnet run --project tools/client-tests -c Release -- unit server/tests/movement_vectors.txt    # 클라이언트 보간, 입력 전송, 예측 (.NET 8, Unity 불필요)
 ctest --test-dir build --output-on-failure               # 이동 계산 단위 테스트 (Windows는 -C Release 추가)
