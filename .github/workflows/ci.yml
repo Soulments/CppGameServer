@@ -79,6 +79,21 @@ jobs:
           wait $SERVER
           exit $STATUS
 
+      - name: Client skills and lag compensation (end-to-end through a latency proxy)
+        run: |
+          set +e
+          ./build/cppgameserver 17920 30 &
+          SERVER=$!
+          python3 tools/latency_proxy.py --listen 17921 --target 17920 --delay-ms 60 --jitter-ms 10 &
+          PROXY=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e-skill 17921
+          STATUS=$?
+          kill $PROXY
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
   windows:
     runs-on: windows-latest
     steps:
