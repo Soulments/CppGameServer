@@ -1,3 +1,9 @@
 # tools
 
-지연·패킷 손실 시뮬레이션 등 보조 도구를 두는 곳입니다 (M5).
+- `gen_skills.py`: `proto/skills.csv`에서 서버(C++)와 클라이언트(C#)의 스킬 테이블을 생성 (`--check`는 최신 여부만 검사)
+- `test_m1.py`, `test_m2.py`, `test_m3.py`, `test_m4.py`, `test_m4_lag.py`: 서버를 직접 띄워 TCP로 검증하는 통합 테스트 (`testlib.py`가 공용 헬퍼)
+- `measure.py`: 네트워크 조건별(지연·지터·손실) 클라이언트 측정을 돌려 표로 정리 (`client-tests`의 `measure` 모드를 조건마다 부름)
+- `measure_load.py`: 동시 접속자 수에 따른 서버 틱 처리 시간, 스냅샷 도착 간격, CPU
+- `test_proxy.py`: 지연·손실 프록시 자체의 검증 (측정 도구가 정확한지)
+- `client-tests/`: Unity 없이 클라이언트 로직을 검증하는 .NET 프로젝트 ([README](client-tests/README.md))
+- `latency_proxy.py`: 클라이언트와 서버 사이에 지연, 지터, 손실(재전송 대기와 뒤따르는 데이터 지연으로 흉내)을 넣는 TCP 프록시. 클라이언트 예측처럼 지연이 있어야 의미가 보이는 기능을 시험하거나 Unity 클라이언트의 접속 주소를 프록시 포트로 바꿔서 쓴다

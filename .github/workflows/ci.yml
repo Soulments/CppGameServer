@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build server
+        run: |
+          cmake -S server -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Integration test (M1 connection layer)
+        run: python3 tools/test_m1.py --server build/cppgameserver
+
+      - name: Unit test (simulation)
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Integration test (M2 protocol)
+        run: python3 tools/test_m2.py --server build/cppgameserver
+
+      - name: Integration test (M3 movement)
+        run: python3 tools/test_m3.py --server build/cppgameserver
+
+      - name: Integration test (M4 skills)
+        run: python3 tools/test_m4.py --server build/cppgameserver
+
+      - name: Integration test (M4 lag compensation)
+        run: python3 tools/test_m4_lag.py --server build/cppgameserver
+
+      - name: Latency and loss proxy self-test
+        run: python3 tools/test_proxy.py --server build/cppgameserver
+
+      - name: Generated skill tables are up to date
+        run: python3 tools/gen_skills.py --check
+
+      - name: Generated C# is up to date
+        run: |
+          cmake --build build --target gen_proto_csharp
+          git diff --exit-code -- client-unity/Assets/Scripts/Generated
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build client logic tests (.NET)
+        run: dotnet build tools/client-tests -c Release
+
+      - name: Client logic (unit, with the server's golden vectors)
+        run: dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll unit server/tests/movement_vectors.txt
+
+      - name: Client logic (end-to-end with the server)
+        run: |
+          set +e
+          ./build/cppgameserver 17900 10 &
+          SERVER=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e 17900
+          STATUS=$?
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
+      - name: Client prediction (end-to-end through a latency proxy)
+        run: |
+          set +e
+          ./build/cppgameserver 17910 10 &
+          SERVER=$!
+          python3 tools/latency_proxy.py --listen 17911 --target 17910 --delay-ms 60 --jitter-ms 10 &
+          PROXY=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e-predict 17911
+          STATUS=$?
+          kill $PROXY
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
+      - name: Client skills and lag compensation (end-to-end through a latency proxy)
+        run: |
+          set +e
+          ./build/cppgameserver 17920 30 &
+          SERVER=$!
+          python3 tools/latency_proxy.py --listen 17921 --target 17920 --delay-ms 60 --jitter-ms 10 &
+          PROXY=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e-skill 17921
+          STATUS=$?
+          kill $PROXY
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build server (MSVC)
+        run: |
+          cmake -S server -B build
+          cmake --build build --config Release --parallel
+
+      - name: Integration test (M1 connection layer)
+        run: python tools/test_m1.py --server build/Release/cppgameserver.exe
+
+      - name: Unit test (simulation)
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Integration test (M2 protocol)
+        run: python tools/test_m2.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (M3 movement)
+        run: python tools/test_m3.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (M4 skills)
+        run: python tools/test_m4.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (M4 lag compensation)
+        run: python tools/test_m4_lag.py --server build/Release/cppgameserver.exe
+
+      - name: Build IOCP echo sample (MSVC)
+        run: |
+          cmake -S samples/iocp-echo -B build-iocp
+          cmake --build build-iocp --config Release
+
+      - name: IOCP echo sample test
+        run: python samples/iocp-echo/test_echo.py --exe build-iocp/Release/iocp_echo.exe
