@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CppGameServer.Combat;
 
 namespace CppGameServer.Sync
 {
@@ -10,13 +11,15 @@ namespace CppGameServer.Sync
         public float X;
         public float Z;
         public uint LastInputSeq;
+        public uint Hp;
 
-        public SnapshotPlayer(ulong id, float x, float z, uint lastInputSeq)
+        public SnapshotPlayer(ulong id, float x, float z, uint lastInputSeq, uint hp = CombatRules.MaxHp)
         {
             Id = id;
             X = x;
             Z = z;
             LastInputSeq = lastInputSeq;
+            Hp = hp;
         }
     }
 
@@ -26,12 +29,14 @@ namespace CppGameServer.Sync
         public ulong Id;
         public float X;
         public float Z;
+        public uint Hp;  // 화면에 반영할 HP: 렌더 시각이 지나온 가장 최근 스냅샷의 값 (위치와 같은 시간축)
 
-        public PlayerSample(ulong id, float x, float z)
+        public PlayerSample(ulong id, float x, float z, uint hp = CombatRules.MaxHp)
         {
             Id = id;
             X = x;
             Z = z;
+            Hp = hp;
         }
     }
 
@@ -92,6 +97,24 @@ namespace CppGameServer.Sync
 
         public int BufferedCount { get { return _frames.Count; } }
 
+        /// <summary>
+        /// 직전 TrySample 이 그린 화면에 해당하는 서버 틱 (렌더 시각에 가장 가까운 틱). 스킬 요청의 view_tick 으로 보낸다:
+        /// 서버가 그 틱의 대상 위치로 판정하면 내가 화면에서 본 대로 판정된다. 아직 스냅샷이 없으면 0 (지연 보상 없음).
+        /// 외삽 중에는 가장 최근 스냅샷 틱으로 제한한다 (서버가 기록한 위치가 있는 틱만 의미가 있다).
+        /// </summary>
+        public uint ViewTick { get; private set; }
+
+        /// <summary>
+        /// 지금 서버 틱의 추정값. 가장 지연이 적었던 스냅샷을 기준으로 한 값이라 실제보다 단방향 지연만큼 늦을 수 있다.
+        /// 쿨타임을 낙관적으로 시작하는 정도의 용도이고, 서버가 보내는 ready_tick 이 항상 우선한다. 스냅샷이 없으면 0.
+        /// </summary>
+        public uint EstimateServerTick(double now)
+        {
+            if (_frames.Count == 0) return 0;
+            double ticks = (now - _offset) / TickSeconds;
+            return ticks < 1 ? 1u : (uint)ticks;
+        }
+
         /// <summary>스냅샷 1개를 보관한다. arrivalTime 은 받은 시각(호출하는 쪽의 시계).</summary>
         public void AddSnapshot(uint tick, IList<SnapshotPlayer> players, double arrivalTime)
         {
@@ -137,11 +160,15 @@ namespace CppGameServer.Sync
         {
             output.Clear();
             IsExtrapolating = false;
+            ViewTick = 0;
             if (_frames.Count == 0) return false;
 
             UpdateClock(now);
             double rt = _renderTime;
             int last = _frames.Count - 1;
+
+            double viewTick = Math.Round(rt / TickSeconds);
+            ViewTick = (uint)Math.Max(1.0, Math.Min(viewTick, _frames[last].Tick));
 
             if (rt <= _frames[0].Time)
             {
@@ -168,7 +195,7 @@ namespace CppGameServer.Sync
                 int j = IndexOf(from.Players, target.Id);
                 if (j < 0)
                 {
-                    output.Add(new PlayerSample(target.Id, target.X, target.Z));
+                    output.Add(new PlayerSample(target.Id, target.X, target.Z, target.Hp));
                 }
                 else
                 {
@@ -176,7 +203,8 @@ namespace CppGameServer.Sync
                     output.Add(new PlayerSample(
                         target.Id,
                         (float)(origin.X + (target.X - origin.X) * alpha),
-                        (float)(origin.Z + (target.Z - origin.Z) * alpha)));
+                        (float)(origin.Z + (target.Z - origin.Z) * alpha),
+                        origin.Hp));
                 }
             }
             return true;
@@ -188,6 +216,7 @@ namespace CppGameServer.Sync
             _offsets.Clear();
             _hasClock = false;
             IsExtrapolating = false;
+            ViewTick = 0;
         }
 
         private void UpdateClock(double now)
@@ -246,7 +275,7 @@ namespace CppGameServer.Sync
                     z += vz * extra;
                 }
 
-                output.Add(new PlayerSample(p.Id, Clamp(x), Clamp(z)));
+                output.Add(new PlayerSample(p.Id, Clamp(x), Clamp(z), p.Hp));
             }
         }
 
@@ -260,7 +289,7 @@ namespace CppGameServer.Sync
             for (int i = 0; i < frame.Players.Length; i++)
             {
                 SnapshotPlayer p = frame.Players[i];
-                output.Add(new PlayerSample(p.Id, p.X, p.Z));
+                output.Add(new PlayerSample(p.Id, p.X, p.Z, p.Hp));
             }
         }
 

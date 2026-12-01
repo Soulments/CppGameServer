@@ -21,6 +21,12 @@ namespace CppGameServer.Sync
     ///  이 방식은 왕복 지연 추정이 필요 없다. 지연이 바뀌어도 입력을 바꿀 때마다 대응이 다시 맞춰진다.
     ///  한계: 같은 방향을 오래 유지하는 동안 지연이 크게 바뀌면 다음 입력 전까지 대응이 어긋나 작은 보정이 생길 수 있다.
     ///
+    /// 사망 (docs/protocol.md 8장)
+    ///  서버는 HP 가 0 인 플레이어를 움직이지 않고(입력은 방향으로 저장했다가 부활한 뒤부터 적용), 부활하면 스폰 위치로 옮긴다.
+    ///  그래서 스냅샷의 HP 가 0 이면 예측 이동을 멈추고 서버가 알려 준 위치에 맞춘 채 따라간다.
+    ///  죽은 사실을 알기까지 걸린 지연(왕복) 동안 앞서 예측해 둔 이동은 한 번 되돌려진다 (사망 순간의 작은 보정).
+    ///  HP 가 다시 0 보다 커지면(부활) 일반 보정으로 돌아가고, 스폰 위치까지의 큰 차이는 한 번에 맞춘다.
+    ///
     /// 호출 규칙: 프레임마다 Update(now, 입력)을, 내 스냅샷 항목이 올 때마다(빠짐없이, 순서대로) OnSnapshot 을 부른다.
     /// 시각(now)은 단조 증가하는 초 단위 시계면 된다.
     /// </summary>
@@ -57,6 +63,7 @@ namespace CppGameServer.Sync
         private double _lastNow;
         private uint _lastSeq;
         private uint _anchorServerTick;
+        private bool _dead;
 
         /// <param name="send">(seq, dirX, dirZ) 를 서버로 보내고 성공 여부를 돌려준다.</param>
         /// <param name="step">서버와 같은 이동 계산. 생략하면 PlayerMovement.Step (테스트에서 어긋난 모델을 넣을 때만 쓴다).</param>
@@ -67,6 +74,9 @@ namespace CppGameServer.Sync
         }
 
         public bool IsInitialized { get { return _initialized; } }
+
+        /// <summary>마지막으로 받은 스냅샷에서 내 HP 가 0 이었는가 (그동안은 예측 이동을 하지 않는다).</summary>
+        public bool IsDead { get { return _dead; } }
 
         /// <summary>예측한 현재 위치 (틱 단위로 갱신되는 논리 위치).</summary>
         public float X { get { return _x; } }
@@ -120,12 +130,13 @@ namespace CppGameServer.Sync
             _offsetZ = (float)(_offsetZ * decay);
         }
 
-        /// <summary>내 플레이어의 스냅샷 항목을 받았다. serverTick 은 WorldSnapshot.tick.</summary>
-        public void OnSnapshot(uint serverTick, float x, float z, uint lastInputSeq)
+        /// <summary>내 플레이어의 스냅샷 항목을 받았다. serverTick 은 WorldSnapshot.tick. alive 는 스냅샷의 HP 가 0 보다 큰지.</summary>
+        public void OnSnapshot(uint serverTick, float x, float z, uint lastInputSeq, bool alive = true)
         {
             if (!_initialized)
             {
                 _initialized = true;
+                _dead = !alive;
                 _x = _prevX = x;
                 _z = _prevZ = z;
                 _lastSeq = lastInputSeq;
@@ -139,6 +150,18 @@ namespace CppGameServer.Sync
                 _lastSeq = lastInputSeq;
                 _anchorServerTick = serverTick;  // 이 seq 가 처음 보인 스냅샷 = 첫 이동이 적용된 서버 틱
             }
+
+            if (!alive)
+            {
+                // 사망: 서버는 움직이지 않으므로 서버 위치에 맞추고 멈춰 있는다. 기록은 지우지 않아서 부활 뒤 입력 대응이 유지된다.
+                _dead = true;
+                _x = _prevX = x;
+                _z = _prevZ = z;
+                _offsetX = _offsetZ = 0f;
+                Store(_tick, 0f, 0f, x, z);
+                return;
+            }
+            _dead = false;
 
             uint clientTick;
             if (!TryMapTick(serverTick, lastInputSeq, out clientTick))
@@ -167,14 +190,15 @@ namespace CppGameServer.Sync
             _accum = 0;
             _offsetX = _offsetZ = 0f;
             _lastSeq = 0;
+            _dead = false;
         }
 
         private void StepTick()
         {
             MoveVector direction;
-            if (!PlayerMovement.SanitizeDirection(_heldX, _heldZ, out direction))
+            if (_dead || !PlayerMovement.SanitizeDirection(_heldX, _heldZ, out direction))
             {
-                direction = new MoveVector(0f, 0f);
+                direction = new MoveVector(0f, 0f);  // 사망 중에는 서버가 움직이지 않는다
             }
 
             MoveVector next = _step(new MoveVector(_x, _z), direction);

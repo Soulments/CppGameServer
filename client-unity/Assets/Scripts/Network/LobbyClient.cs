@@ -29,6 +29,12 @@ namespace CppGameServer.Network
         /// <summary>방에 있는 동안 서버 틱(20Hz)마다 오는 월드 스냅샷. 보간과 예측 보정은 이 이벤트를 받아서 처리한다.</summary>
         public event Action<WorldSnapshot> SnapshotReceived;
 
+        /// <summary>내가 보낸 스킬 요청에 대한 서버의 응답 (SkillController.OnResult 에 연결한다).</summary>
+        public event Action<SkillResult> SkillResultReceived;
+
+        /// <summary>같은 방에서 성공한 시전 (내 시전도 포함). 표시는 SkillEventTimeline 으로 보간 시간축에 맞춘다.</summary>
+        public event Action<SkillEvent> SkillEventReceived;
+
         public LobbyClient(GameClient client)
         {
             if (client == null) throw new ArgumentNullException("client");
@@ -56,6 +62,16 @@ namespace CppGameServer.Network
         {
             var input = new MoveInput { Seq = seq, DirX = dirX, DirZ = dirZ };
             return _client.Send(PacketProtocol.MoveInput, input.ToByteArray());
+        }
+
+        /// <summary>
+        /// 스킬 요청을 보낸다. requestSeq 는 요청마다 새 번호(1부터)여야 하고, viewTick 은 내가 대상을 보던 서버 틱이다
+        /// (0 이면 지연 보상 없이 서버의 현재 위치로 판정한다). 서버가 viewTick 을 상한(4틱)으로 자르므로 값을 부풀려도 이득이 없다.
+        /// </summary>
+        public bool SendSkillRequest(uint requestSeq, uint skillId, ulong targetId, uint viewTick)
+        {
+            var request = new SkillRequest { RequestSeq = requestSeq, SkillId = skillId, TargetId = targetId, ViewTick = viewTick };
+            return _client.Send(PacketProtocol.SkillRequest, request.ToByteArray());
         }
 
         private void OnPacket(ushort type, byte[] payload)
@@ -97,6 +113,20 @@ namespace CppGameServer.Network
                         var snapshot = WorldSnapshot.Parser.ParseFrom(payload);
                         var handler = SnapshotReceived;
                         if (handler != null) handler(snapshot);
+                        break;
+                    }
+                    case PacketProtocol.SkillResult:
+                    {
+                        var result = SkillResult.Parser.ParseFrom(payload);
+                        var handler = SkillResultReceived;
+                        if (handler != null) handler(result);
+                        break;
+                    }
+                    case PacketProtocol.SkillEvent:
+                    {
+                        var skillEvent = SkillEvent.Parser.ParseFrom(payload);
+                        var handler = SkillEventReceived;
+                        if (handler != null) handler(skillEvent);
                         break;
                     }
                     case PacketProtocol.Pong:

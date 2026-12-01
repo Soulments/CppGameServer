@@ -59,7 +59,7 @@ namespace UnityEngine
     public static class Application { public static bool runInBackground; }
     public static class GUILayout { public static void Label(string text) { } }
     public static class Random { public static int Range(int min, int max) { return min; } }
-    public enum KeyCode { P }
+    public enum KeyCode { P, Alpha1, Alpha2, Alpha3 }
     public static class Input
     {
         public static float GetAxisRaw(string axis) { return 0f; }

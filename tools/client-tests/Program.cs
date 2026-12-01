@@ -10,6 +10,7 @@ using CppGameServer.Sync;
 //   unit [vectors]  보간기, 입력 전송, 예측의 단위 테스트 (서버 불필요). vectors 를 주면 서버 이동 계산과의 골든 벡터 검증도 한다
 //   e2e <port>    실행 중인 서버에 클라이언트 2개를 붙여 보간과 입력 전송을 확인
 //   e2e-predict <port>   지연 프록시(tools/latency_proxy.py) 포트에 붙어서 클라이언트 예측을 확인
+//   e2e-skill <port>   지연 프록시 포트에 붙어서 스킬 요청, 쿨타임, 이벤트 시점, 지연 보상, 사망 시 예측 정지를 확인
 public static partial class Program
 {
     private static int _failures;
@@ -47,10 +48,15 @@ public static partial class Program
         {
             RunUnitTests();
             RunPredictionTests(args.Length > 1 ? args[1] : null);  // 선택 인자: 골든 벡터 파일 (server/tests/movement_vectors.txt)
+            RunSkillTests();
         }
         else if (mode == "e2e" && args.Length > 1)
         {
             Run("e2e: two clients, interpolation and input", () => RunE2E(int.Parse(args[1])));
+        }
+        else if (mode == "e2e-skill" && args.Length > 1)
+        {
+            Run("e2e: skills, lag compensation and death through a latency proxy", () => RunE2ESkill(int.Parse(args[1])));
         }
         else if (mode == "e2e-predict" && args.Length > 1)
         {
@@ -58,7 +64,7 @@ public static partial class Program
         }
         else
         {
-            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port>");
+            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port>");
             return 2;
         }
 
@@ -420,7 +426,7 @@ public static partial class Program
                     var players = new List<SnapshotPlayer>();
                     foreach (PlayerSnapshot p in snap.Players)
                     {
-                        players.Add(new SnapshotPlayer(p.PlayerId, p.X, p.Z, p.LastInputSeq));
+                        players.Add(new SnapshotPlayer(p.PlayerId, p.X, p.Z, p.LastInputSeq, p.Hp));
                     }
                     Interpolator.AddSnapshot(snap.Tick, players, Clock());
                 }
