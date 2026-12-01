@@ -22,6 +22,9 @@ namespace CppGameServer.Network
         public GameClient Client { get { return _client; } }
         public LobbyClient Lobby { get { return _lobby; } }
 
+        /// <summary>로그인에 성공하면 내 player_id (그 전에는 0). 스냅샷에서 내 항목을 찾는 데 쓴다.</summary>
+        public ulong LocalPlayerId { get; private set; }
+
         private string _nickname;
         private string _status = "connecting...";
         private string _roomInfo = "";
@@ -61,6 +64,7 @@ namespace CppGameServer.Network
                     Debug.LogWarning("[net] login failed: " + result);
                     return;
                 }
+                LocalPlayerId = player.PlayerId;
                 _status = "logged in as " + player.Nickname + " (id " + player.PlayerId + ")";
                 _lobby.JoinRoom(roomId);
             };
