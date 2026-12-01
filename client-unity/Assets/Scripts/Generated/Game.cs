@@ -38,24 +38,25 @@ namespace CppGameServer.Protocol {
             "CglwbGF5ZXJfaWQYASABKAQSCQoBeBgCIAEoAhIJCgF6GAMgASgCEhYKDmxh",
             "c3RfaW5wdXRfc2VxGAQgASgNEgoKAmhwGAUgASgNIkUKDVdvcmxkU25hcHNo",
             "b3QSDAoEdGljaxgBIAEoDRImCgdwbGF5ZXJzGAIgAygLMhUuY3BwZ3MuUGxh",
-            "eWVyU25hcHNob3QiSAoMU2tpbGxSZXF1ZXN0EhMKC3JlcXVlc3Rfc2VxGAEg",
-            "ASgNEhAKCHNraWxsX2lkGAIgASgNEhEKCXRhcmdldF9pZBgDIAEoBCJwCgtT",
-            "a2lsbFJlc3VsdBITCgtyZXF1ZXN0X3NlcRgBIAEoDRImCgZyZXN1bHQYAiAB",
-            "KA4yFi5jcHBncy5Ta2lsbFJlc3VsdENvZGUSEAoIc2tpbGxfaWQYAyABKA0S",
-            "EgoKcmVhZHlfdGljaxgEIAEoDSI/CghTa2lsbEhpdBIRCgl0YXJnZXRfaWQY",
-            "ASABKAQSDgoGZGFtYWdlGAIgASgNEhAKCGhwX2FmdGVyGAMgASgNIl4KClNr",
-            "aWxsRXZlbnQSDAoEdGljaxgBIAEoDRIRCgljYXN0ZXJfaWQYAiABKAQSEAoI",
-            "c2tpbGxfaWQYAyABKA0SHQoEaGl0cxgEIAMoCzIPLmNwcGdzLlNraWxsSGl0",
-            "KqABCgpSZXN1bHRDb2RlEg0KCVJFU1VMVF9PSxAAEhgKFFJFU1VMVF9JTlZB",
-            "TElEX1NUQVRFEAESGwoXUkVTVUxUX0lOVkFMSURfTklDS05BTUUQAhIdChlS",
-            "RVNVTFRfRFVQTElDQVRFX05JQ0tOQU1FEAMSFwoTUkVTVUxUX0lOVkFMSURf",
-            "Uk9PTRAEEhQKEFJFU1VMVF9ST09NX0ZVTEwQBSrfAQoPU2tpbGxSZXN1bHRD",
-            "b2RlEgwKCFNLSUxMX09LEAASFQoRU0tJTExfTk9UX0lOX1JPT00QARIXChNT",
-            "S0lMTF9TVEFMRV9SRVFVRVNUEAISFQoRU0tJTExfQ0FTVEVSX0RFQUQQAxIX",
-            "ChNTS0lMTF9VTktOT1dOX1NLSUxMEAQSFQoRU0tJTExfT05fQ09PTERPV04Q",
-            "BRIYChRTS0lMTF9JTlZBTElEX1RBUkdFVBAGEhUKEVNLSUxMX1RBUkdFVF9E",
-            "RUFEEAcSFgoSU0tJTExfT1VUX09GX1JBTkdFEAhCG0gDqgIWQ3BwR2FtZVNl",
-            "cnZlci5Qcm90b2NvbGIGcHJvdG8z"));
+            "eWVyU25hcHNob3QiWwoMU2tpbGxSZXF1ZXN0EhMKC3JlcXVlc3Rfc2VxGAEg",
+            "ASgNEhAKCHNraWxsX2lkGAIgASgNEhEKCXRhcmdldF9pZBgDIAEoBBIRCgl2",
+            "aWV3X3RpY2sYBCABKA0ilgEKC1NraWxsUmVzdWx0EhMKC3JlcXVlc3Rfc2Vx",
+            "GAEgASgNEiYKBnJlc3VsdBgCIAEoDjIWLmNwcGdzLlNraWxsUmVzdWx0Q29k",
+            "ZRIQCghza2lsbF9pZBgDIAEoDRISCgpyZWFkeV90aWNrGAQgASgNEhYKDnVz",
+            "ZWRfdmlld190aWNrGAUgASgNEgwKBHRpY2sYBiABKA0iPwoIU2tpbGxIaXQS",
+            "EQoJdGFyZ2V0X2lkGAEgASgEEg4KBmRhbWFnZRgCIAEoDRIQCghocF9hZnRl",
+            "chgDIAEoDSJeCgpTa2lsbEV2ZW50EgwKBHRpY2sYASABKA0SEQoJY2FzdGVy",
+            "X2lkGAIgASgEEhAKCHNraWxsX2lkGAMgASgNEh0KBGhpdHMYBCADKAsyDy5j",
+            "cHBncy5Ta2lsbEhpdCqgAQoKUmVzdWx0Q29kZRINCglSRVNVTFRfT0sQABIY",
+            "ChRSRVNVTFRfSU5WQUxJRF9TVEFURRABEhsKF1JFU1VMVF9JTlZBTElEX05J",
+            "Q0tOQU1FEAISHQoZUkVTVUxUX0RVUExJQ0FURV9OSUNLTkFNRRADEhcKE1JF",
+            "U1VMVF9JTlZBTElEX1JPT00QBBIUChBSRVNVTFRfUk9PTV9GVUxMEAUq3wEK",
+            "D1NraWxsUmVzdWx0Q29kZRIMCghTS0lMTF9PSxAAEhUKEVNLSUxMX05PVF9J",
+            "Tl9ST09NEAESFwoTU0tJTExfU1RBTEVfUkVRVUVTVBACEhUKEVNLSUxMX0NB",
+            "U1RFUl9ERUFEEAMSFwoTU0tJTExfVU5LTk9XTl9TS0lMTBAEEhUKEVNLSUxM",
+            "X09OX0NPT0xET1dOEAUSGAoUU0tJTExfSU5WQUxJRF9UQVJHRVQQBhIVChFT",
+            "S0lMTF9UQVJHRVRfREVBRBAHEhYKElNLSUxMX09VVF9PRl9SQU5HRRAIQhtI",
+            "A6oCFkNwcEdhbWVTZXJ2ZXIuUHJvdG9jb2xiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::CppGameServer.Protocol.ResultCode), typeof(global::CppGameServer.Protocol.SkillResultCode), }, null, new pbr::GeneratedClrTypeInfo[] {
@@ -69,8 +70,8 @@ namespace CppGameServer.Protocol {
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.MoveInput), global::CppGameServer.Protocol.MoveInput.Parser, new[]{ "Seq", "DirX", "DirZ" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerSnapshot), global::CppGameServer.Protocol.PlayerSnapshot.Parser, new[]{ "PlayerId", "X", "Z", "LastInputSeq", "Hp" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.WorldSnapshot), global::CppGameServer.Protocol.WorldSnapshot.Parser, new[]{ "Tick", "Players" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillRequest), global::CppGameServer.Protocol.SkillRequest.Parser, new[]{ "RequestSeq", "SkillId", "TargetId" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillResult), global::CppGameServer.Protocol.SkillResult.Parser, new[]{ "RequestSeq", "Result", "SkillId", "ReadyTick" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillRequest), global::CppGameServer.Protocol.SkillRequest.Parser, new[]{ "RequestSeq", "SkillId", "TargetId", "ViewTick" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillResult), global::CppGameServer.Protocol.SkillResult.Parser, new[]{ "RequestSeq", "Result", "SkillId", "ReadyTick", "UsedViewTick", "Tick" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillHit), global::CppGameServer.Protocol.SkillHit.Parser, new[]{ "TargetId", "Damage", "HpAfter" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillEvent), global::CppGameServer.Protocol.SkillEvent.Parser, new[]{ "Tick", "CasterId", "SkillId", "Hits" }, null, null, null, null)
           }));
@@ -2524,6 +2525,7 @@ namespace CppGameServer.Protocol {
       requestSeq_ = other.requestSeq_;
       skillId_ = other.skillId_;
       targetId_ = other.targetId_;
+      viewTick_ = other.viewTick_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2575,6 +2577,22 @@ namespace CppGameServer.Protocol {
       }
     }
 
+    /// <summary>Field number for the "view_tick" field.</summary>
+    public const int ViewTickFieldNumber = 4;
+    private uint viewTick_;
+    /// <summary>
+    /// 지연 보상: 내가 화면에서 대상을 보던 서버 틱. 서버가 그 틱의 대상 위치로 거리를 검증한다 (시전자는 현재 위치).
+    /// 0 이면 보상 없이 현재 위치를 쓴다. 미래 틱은 현재로, 너무 오래된 틱은 상한(4틱 = 200ms)으로 잘린다.
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint ViewTick {
+      get { return viewTick_; }
+      set {
+        viewTick_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2593,6 +2611,7 @@ namespace CppGameServer.Protocol {
       if (RequestSeq != other.RequestSeq) return false;
       if (SkillId != other.SkillId) return false;
       if (TargetId != other.TargetId) return false;
+      if (ViewTick != other.ViewTick) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2603,6 +2622,7 @@ namespace CppGameServer.Protocol {
       if (RequestSeq != 0) hash ^= RequestSeq.GetHashCode();
       if (SkillId != 0) hash ^= SkillId.GetHashCode();
       if (TargetId != 0UL) hash ^= TargetId.GetHashCode();
+      if (ViewTick != 0) hash ^= ViewTick.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2633,6 +2653,10 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(24);
         output.WriteUInt64(TargetId);
       }
+      if (ViewTick != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(ViewTick);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2655,6 +2679,10 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(24);
         output.WriteUInt64(TargetId);
       }
+      if (ViewTick != 0) {
+        output.WriteRawTag(32);
+        output.WriteUInt32(ViewTick);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2673,6 +2701,9 @@ namespace CppGameServer.Protocol {
       }
       if (TargetId != 0UL) {
         size += 1 + pb::CodedOutputStream.ComputeUInt64Size(TargetId);
+      }
+      if (ViewTick != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(ViewTick);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2694,6 +2725,9 @@ namespace CppGameServer.Protocol {
       }
       if (other.TargetId != 0UL) {
         TargetId = other.TargetId;
+      }
+      if (other.ViewTick != 0) {
+        ViewTick = other.ViewTick;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -2722,6 +2756,10 @@ namespace CppGameServer.Protocol {
             TargetId = input.ReadUInt64();
             break;
           }
+          case 32: {
+            ViewTick = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -2747,6 +2785,10 @@ namespace CppGameServer.Protocol {
           }
           case 24: {
             TargetId = input.ReadUInt64();
+            break;
+          }
+          case 32: {
+            ViewTick = input.ReadUInt32();
             break;
           }
         }
@@ -2797,6 +2839,8 @@ namespace CppGameServer.Protocol {
       result_ = other.result_;
       skillId_ = other.skillId_;
       readyTick_ = other.readyTick_;
+      usedViewTick_ = other.usedViewTick_;
+      tick_ = other.tick_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -2857,6 +2901,36 @@ namespace CppGameServer.Protocol {
       }
     }
 
+    /// <summary>Field number for the "used_view_tick" field.</summary>
+    public const int UsedViewTickFieldNumber = 5;
+    private uint usedViewTick_;
+    /// <summary>
+    /// 서버가 대상 위치를 판정하는 데 실제로 쓴 틱 (view_tick 을 자른 뒤의 값). 대상 검증 단계에 이른 응답에만 채워진다
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint UsedViewTick {
+      get { return usedViewTick_; }
+      set {
+        usedViewTick_ = value;
+      }
+    }
+
+    /// <summary>Field number for the "tick" field.</summary>
+    public const int TickFieldNumber = 6;
+    private uint tick_;
+    /// <summary>
+    /// 서버가 이 요청을 처리한 틱
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public uint Tick {
+      get { return tick_; }
+      set {
+        tick_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -2876,6 +2950,8 @@ namespace CppGameServer.Protocol {
       if (Result != other.Result) return false;
       if (SkillId != other.SkillId) return false;
       if (ReadyTick != other.ReadyTick) return false;
+      if (UsedViewTick != other.UsedViewTick) return false;
+      if (Tick != other.Tick) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -2887,6 +2963,8 @@ namespace CppGameServer.Protocol {
       if (Result != global::CppGameServer.Protocol.SkillResultCode.SkillOk) hash ^= Result.GetHashCode();
       if (SkillId != 0) hash ^= SkillId.GetHashCode();
       if (ReadyTick != 0) hash ^= ReadyTick.GetHashCode();
+      if (UsedViewTick != 0) hash ^= UsedViewTick.GetHashCode();
+      if (Tick != 0) hash ^= Tick.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -2921,6 +2999,14 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(32);
         output.WriteUInt32(ReadyTick);
       }
+      if (UsedViewTick != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(UsedViewTick);
+      }
+      if (Tick != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(Tick);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -2947,6 +3033,14 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(32);
         output.WriteUInt32(ReadyTick);
       }
+      if (UsedViewTick != 0) {
+        output.WriteRawTag(40);
+        output.WriteUInt32(UsedViewTick);
+      }
+      if (Tick != 0) {
+        output.WriteRawTag(48);
+        output.WriteUInt32(Tick);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -2968,6 +3062,12 @@ namespace CppGameServer.Protocol {
       }
       if (ReadyTick != 0) {
         size += 1 + pb::CodedOutputStream.ComputeUInt32Size(ReadyTick);
+      }
+      if (UsedViewTick != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(UsedViewTick);
+      }
+      if (Tick != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(Tick);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -2992,6 +3092,12 @@ namespace CppGameServer.Protocol {
       }
       if (other.ReadyTick != 0) {
         ReadyTick = other.ReadyTick;
+      }
+      if (other.UsedViewTick != 0) {
+        UsedViewTick = other.UsedViewTick;
+      }
+      if (other.Tick != 0) {
+        Tick = other.Tick;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -3024,6 +3130,14 @@ namespace CppGameServer.Protocol {
             ReadyTick = input.ReadUInt32();
             break;
           }
+          case 40: {
+            UsedViewTick = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            Tick = input.ReadUInt32();
+            break;
+          }
         }
       }
     #endif
@@ -3053,6 +3167,14 @@ namespace CppGameServer.Protocol {
           }
           case 32: {
             ReadyTick = input.ReadUInt32();
+            break;
+          }
+          case 40: {
+            UsedViewTick = input.ReadUInt32();
+            break;
+          }
+          case 48: {
+            Tick = input.ReadUInt32();
             break;
           }
         }

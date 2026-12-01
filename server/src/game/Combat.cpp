@@ -21,6 +21,12 @@ CastResult CheckCast(std::uint32_t skillId, bool casterAlive, std::uint32_t nowT
     return CastResult::Ok;
 }
 
+std::uint32_t ClampViewTick(std::uint32_t viewTick, std::uint32_t nowTick, std::uint32_t maxRewind) {
+    if (viewTick >= nowTick) return nowTick;
+    const std::uint32_t oldest = nowTick > maxRewind ? nowTick - maxRewind : 0;
+    return viewTick < oldest ? oldest : viewTick;
+}
+
 bool WithinDistance(Vec2 a, Vec2 b, float limit) {
     const double dx = static_cast<double>(a.x) - static_cast<double>(b.x);
     const double dz = static_cast<double>(a.z) - static_cast<double>(b.z);

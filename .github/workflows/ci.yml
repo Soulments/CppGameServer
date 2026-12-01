@@ -31,6 +31,9 @@ jobs:
       - name: Integration test (M4 skills)
         run: python3 tools/test_m4.py --server build/cppgameserver
 
+      - name: Integration test (M4 lag compensation)
+        run: python3 tools/test_m4_lag.py --server build/cppgameserver
+
       - name: Generated skill tables are up to date
         run: python3 tools/gen_skills.py --check
 
@@ -100,6 +103,9 @@ jobs:
 
       - name: Integration test (M4 skills)
         run: python tools/test_m4.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (M4 lag compensation)
+        run: python tools/test_m4_lag.py --server build/Release/cppgameserver.exe
 
       - name: Build IOCP echo sample (MSVC)
         run: |
