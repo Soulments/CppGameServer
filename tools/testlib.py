@@ -336,8 +336,11 @@ def recv_skipping(sock_or_stream, skip=(WORLD_SNAPSHOT,), timeout=3.0):
             return packet
 
 
-def skill_request(request_seq, skill_id, target_id=0):
-    return pack(SKILL_REQUEST, field_varint(1, request_seq) + field_varint(2, skill_id) + field_varint(3, target_id))
+def skill_request(request_seq, skill_id, target_id=0, view_tick=0):
+    payload = field_varint(1, request_seq) + field_varint(2, skill_id) + field_varint(3, target_id)
+    if view_tick:
+        payload += field_varint(4, view_tick)
+    return pack(SKILL_REQUEST, payload)
 
 
 def parse_skill_result(payload):
@@ -347,6 +350,8 @@ def parse_skill_result(payload):
         "result": get_varint(f, 2),
         "skill": get_varint(f, 3),
         "ready_tick": get_varint(f, 4),
+        "used_view_tick": get_varint(f, 5),
+        "tick": get_varint(f, 6),
     }
 
 
