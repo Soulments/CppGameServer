@@ -59,6 +59,11 @@ namespace UnityEngine
     public static class Application { public static bool runInBackground; }
     public static class GUILayout { public static void Label(string text) { } }
     public static class Random { public static int Range(int min, int max) { return min; } }
-    public static class Input { public static float GetAxisRaw(string axis) { return 0f; } }
+    public enum KeyCode { P }
+    public static class Input
+    {
+        public static float GetAxisRaw(string axis) { return 0f; }
+        public static bool GetKeyDown(KeyCode key) { return false; }
+    }
     public static class Time { public static double realtimeSinceStartupAsDouble { get { return 0; } } }
 }

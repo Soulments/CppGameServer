@@ -51,11 +51,11 @@ namespace CppGameServer.Sync
     /// </summary>
     public sealed class SnapshotInterpolator
     {
-        /// <summary>서버 틱 간격. server/src/game/Simulation.h 의 kTickRate(20)와 같아야 한다.</summary>
-        public const double TickSeconds = 1.0 / 20.0;
+        /// <summary>서버 틱 간격 (PlayerMovement.TickRate 와 같다).</summary>
+        public const double TickSeconds = 1.0 / PlayerMovement.TickRate;
 
-        /// <summary>외삽할 때 위치를 제한하는 아레나 반경. Simulation.h 의 kArenaHalfSize 와 같다.</summary>
-        public const float ArenaHalfSize = 20.0f;
+        /// <summary>외삽할 때 위치를 제한하는 아레나 반경 (PlayerMovement.ArenaHalfSize 와 같다).</summary>
+        public const float ArenaHalfSize = PlayerMovement.ArenaHalfSize;
 
         private const int OffsetWindow = 40;          // 시계 오프셋을 구할 스냅샷 수 (2초)
         private const int MaxBuffered = 64;           // 보관할 스냅샷 수 (약 3.2초)

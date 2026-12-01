@@ -40,8 +40,8 @@ jobs:
       - name: Build client logic tests (.NET)
         run: dotnet build tools/client-tests -c Release
 
-      - name: Client logic (unit)
-        run: dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll unit
+      - name: Client logic (unit, with the server's golden vectors)
+        run: dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll unit server/tests/movement_vectors.txt
 
       - name: Client logic (end-to-end with the server)
         run: |
@@ -51,6 +51,21 @@ jobs:
           sleep 1
           dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e 17900
           STATUS=$?
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
+      - name: Client prediction (end-to-end through a latency proxy)
+        run: |
+          set +e
+          ./build/cppgameserver 17910 10 &
+          SERVER=$!
+          python3 tools/latency_proxy.py --listen 17911 --target 17910 --delay-ms 60 --jitter-ms 10 &
+          PROXY=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e-predict 17911
+          STATUS=$?
+          kill $PROXY
           kill -INT $SERVER
           wait $SERVER
           exit $STATUS

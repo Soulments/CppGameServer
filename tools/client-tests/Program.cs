@@ -7,9 +7,10 @@ using CppGameServer.Protocol;
 using CppGameServer.Sync;
 
 // 클라이언트 로직 검증 (Unity 에디터 불필요).
-//   unit          보간기와 입력 전송 규칙의 단위 테스트 (서버 불필요)
+//   unit [vectors]  보간기, 입력 전송, 예측의 단위 테스트 (서버 불필요). vectors 를 주면 서버 이동 계산과의 골든 벡터 검증도 한다
 //   e2e <port>    실행 중인 서버에 클라이언트 2개를 붙여 보간과 입력 전송을 확인
-public static class Program
+//   e2e-predict <port>   지연 프록시(tools/latency_proxy.py) 포트에 붙어서 클라이언트 예측을 확인
+public static partial class Program
 {
     private static int _failures;
     private static int _checks;
@@ -45,14 +46,19 @@ public static class Program
         if (mode == "unit")
         {
             RunUnitTests();
+            RunPredictionTests(args.Length > 1 ? args[1] : null);  // 선택 인자: 골든 벡터 파일 (server/tests/movement_vectors.txt)
         }
         else if (mode == "e2e" && args.Length > 1)
         {
             Run("e2e: two clients, interpolation and input", () => RunE2E(int.Parse(args[1])));
         }
+        else if (mode == "e2e-predict" && args.Length > 1)
+        {
+            Run("e2e: client prediction through a latency proxy", () => RunE2EPredict(int.Parse(args[1])));
+        }
         else
         {
-            Console.WriteLine("usage: ClientTests unit | e2e <port>");
+            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port>");
             return 2;
         }
 
