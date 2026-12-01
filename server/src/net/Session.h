@@ -38,6 +38,14 @@ struct PlayerState {
     std::size_t spawnSlot = 0;
     std::uint32_t inputTick = 0;   // inputsInTick 을 센 틱 번호
     int inputsInTick = 0;          // 그 틱 동안 받은 MoveInput 수 (폭주 감지)
+
+    // 전투 상태 (GameHandler 가 관리한다)
+    int hp = 100;
+    std::uint32_t respawnTick = 0;                  // 사망 상태일 때 부활할 틱 (0 = 사망 상태 아님)
+    std::array<std::uint32_t, 8> skillReadyTick{};  // 스킬 번호별로 다시 쓸 수 있는 틱
+    std::uint32_t lastSkillSeq = 0;                 // 마지막으로 처리한 스킬 요청 번호
+    std::uint32_t skillTick = 0;                    // skillsInTick 을 센 틱 번호
+    int skillsInTick = 0;                           // 그 틱 동안 받은 SkillRequest 수 (폭주 감지)
 };
 
 // 클라이언트 연결 1개. Proactor 방식(async_read / async_write 완료 핸들러)으로 동작한다.

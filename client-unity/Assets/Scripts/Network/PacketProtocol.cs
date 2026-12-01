@@ -25,6 +25,10 @@ namespace CppGameServer.Network
         public const ushort MoveInput = 9;
         public const ushort WorldSnapshot = 10;
 
+        public const ushort SkillRequest = 11;
+        public const ushort SkillResult = 12;
+        public const ushort SkillEvent = 13;
+
         public static byte[] Encode(ushort type, byte[] payload)
         {
             int size = payload == null ? 0 : payload.Length;

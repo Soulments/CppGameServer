@@ -19,8 +19,10 @@ constexpr std::size_t kMaxNicknameBytes = 16;
 // 한 틱(50ms) 동안 받을 수 있는 MoveInput 의 상한. 정상 클라이언트는 틱당 1~2개를 보내고,
 // 네트워크 정체 뒤에 몰려 와도 이보다 훨씬 적다. 넘으면 폭주로 보고 연결을 끊는다.
 constexpr int kMaxInputsPerTick = 100;
+// 한 틱(50ms) 동안 받을 수 있는 SkillRequest 의 상한. 쿨타임이 있는 스킬을 이보다 빨리 보낼 이유가 없어서, 넘으면 폭주로 보고 연결을 끊는다.
+constexpr int kMaxSkillRequestsPerTick = 20;
 
-// 로그인, 방 입장/퇴장, 이동 입력을 처리하고 매 틱 이동 시뮬레이션과 스냅샷 전송을 한다.
+// 로그인, 방 입장/퇴장, 이동 입력, 스킬 요청을 처리하고 매 틱 이동 시뮬레이션, 사망·부활, 스냅샷 전송을 한다.
 // 모든 호출이 io_context 스레드 1개에서 순차 실행되므로 잠금이 필요 없다.
 class GameHandler : public net::PacketHandler {
 public:
@@ -39,6 +41,7 @@ private:
     bool HandleLogin(net::Session& session, const std::uint8_t* data, std::size_t size);
     bool HandleJoinRoom(net::Session& session, const std::uint8_t* data, std::size_t size);
     bool HandleMoveInput(net::Session& session, const std::uint8_t* data, std::size_t size);
+    bool HandleSkillRequest(net::Session& session, const std::uint8_t* data, std::size_t size);
     void LeaveRoom(net::Session& session);
 
     static bool IsValidNickname(const std::string& nickname);
