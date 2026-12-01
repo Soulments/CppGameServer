@@ -28,6 +28,12 @@ jobs:
       - name: Integration test (M3 movement)
         run: python3 tools/test_m3.py --server build/cppgameserver
 
+      - name: Integration test (M4 skills)
+        run: python3 tools/test_m4.py --server build/cppgameserver
+
+      - name: Generated skill tables are up to date
+        run: python3 tools/gen_skills.py --check
+
       - name: Generated C# is up to date
         run: |
           cmake --build build --target gen_proto_csharp
@@ -91,6 +97,9 @@ jobs:
 
       - name: Integration test (M3 movement)
         run: python tools/test_m3.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (M4 skills)
+        run: python tools/test_m4.py --server build/Release/cppgameserver.exe
 
       - name: Build IOCP echo sample (MSVC)
         run: |
