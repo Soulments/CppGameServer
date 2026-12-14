@@ -26,43 +26,46 @@ namespace CppGameServer.Protocol {
           string.Concat(
             "CgpnYW1lLnByb3RvEgVjcHBncyIxCgpQbGF5ZXJJbmZvEhEKCXBsYXllcl9p",
             "ZBgBIAEoBBIQCghuaWNrbmFtZRgCIAEoCSIgCgxMb2dpblJlcXVlc3QSEAoI",
-            "bmlja25hbWUYASABKAkiVQoNTG9naW5SZXNwb25zZRIhCgZyZXN1bHQYASAB",
+            "bmlja25hbWUYASABKAkiaAoNTG9naW5SZXNwb25zZRIhCgZyZXN1bHQYASAB",
             "KA4yES5jcHBncy5SZXN1bHRDb2RlEiEKBnBsYXllchgCIAEoCzIRLmNwcGdz",
-            "LlBsYXllckluZm8iIgoPSm9pblJvb21SZXF1ZXN0Eg8KB3Jvb21faWQYASAB",
-            "KA0iagoQSm9pblJvb21SZXNwb25zZRIhCgZyZXN1bHQYASABKA4yES5jcHBn",
-            "cy5SZXN1bHRDb2RlEg8KB3Jvb21faWQYAiABKA0SIgoHcGxheWVycxgDIAMo",
-            "CzIRLmNwcGdzLlBsYXllckluZm8iMQoMUGxheWVySm9pbmVkEiEKBnBsYXll",
-            "chgBIAEoCzIRLmNwcGdzLlBsYXllckluZm8iHwoKUGxheWVyTGVmdBIRCglw",
-            "bGF5ZXJfaWQYASABKAQiNgoJTW92ZUlucHV0EgsKA3NlcRgBIAEoDRINCgVk",
-            "aXJfeBgCIAEoAhINCgVkaXJfehgDIAEoAiJdCg5QbGF5ZXJTbmFwc2hvdBIR",
-            "CglwbGF5ZXJfaWQYASABKAQSCQoBeBgCIAEoAhIJCgF6GAMgASgCEhYKDmxh",
-            "c3RfaW5wdXRfc2VxGAQgASgNEgoKAmhwGAUgASgNIkUKDVdvcmxkU25hcHNo",
-            "b3QSDAoEdGljaxgBIAEoDRImCgdwbGF5ZXJzGAIgAygLMhUuY3BwZ3MuUGxh",
-            "eWVyU25hcHNob3QiWwoMU2tpbGxSZXF1ZXN0EhMKC3JlcXVlc3Rfc2VxGAEg",
-            "ASgNEhAKCHNraWxsX2lkGAIgASgNEhEKCXRhcmdldF9pZBgDIAEoBBIRCgl2",
-            "aWV3X3RpY2sYBCABKA0ilgEKC1NraWxsUmVzdWx0EhMKC3JlcXVlc3Rfc2Vx",
-            "GAEgASgNEiYKBnJlc3VsdBgCIAEoDjIWLmNwcGdzLlNraWxsUmVzdWx0Q29k",
-            "ZRIQCghza2lsbF9pZBgDIAEoDRISCgpyZWFkeV90aWNrGAQgASgNEhYKDnVz",
-            "ZWRfdmlld190aWNrGAUgASgNEgwKBHRpY2sYBiABKA0iPwoIU2tpbGxIaXQS",
-            "EQoJdGFyZ2V0X2lkGAEgASgEEg4KBmRhbWFnZRgCIAEoDRIQCghocF9hZnRl",
-            "chgDIAEoDSJeCgpTa2lsbEV2ZW50EgwKBHRpY2sYASABKA0SEQoJY2FzdGVy",
-            "X2lkGAIgASgEEhAKCHNraWxsX2lkGAMgASgNEh0KBGhpdHMYBCADKAsyDy5j",
-            "cHBncy5Ta2lsbEhpdCqgAQoKUmVzdWx0Q29kZRINCglSRVNVTFRfT0sQABIY",
-            "ChRSRVNVTFRfSU5WQUxJRF9TVEFURRABEhsKF1JFU1VMVF9JTlZBTElEX05J",
-            "Q0tOQU1FEAISHQoZUkVTVUxUX0RVUExJQ0FURV9OSUNLTkFNRRADEhcKE1JF",
-            "U1VMVF9JTlZBTElEX1JPT00QBBIUChBSRVNVTFRfUk9PTV9GVUxMEAUq3wEK",
-            "D1NraWxsUmVzdWx0Q29kZRIMCghTS0lMTF9PSxAAEhUKEVNLSUxMX05PVF9J",
-            "Tl9ST09NEAESFwoTU0tJTExfU1RBTEVfUkVRVUVTVBACEhUKEVNLSUxMX0NB",
-            "U1RFUl9ERUFEEAMSFwoTU0tJTExfVU5LTk9XTl9TS0lMTBAEEhUKEVNLSUxM",
-            "X09OX0NPT0xET1dOEAUSGAoUU0tJTExfSU5WQUxJRF9UQVJHRVQQBhIVChFT",
-            "S0lMTF9UQVJHRVRfREVBRBAHEhYKElNLSUxMX09VVF9PRl9SQU5HRRAIQhtI",
-            "A6oCFkNwcEdhbWVTZXJ2ZXIuUHJvdG9jb2xiBnByb3RvMw=="));
+            "LlBsYXllckluZm8SEQoJdWRwX3Rva2VuGAMgASgEIiIKD0pvaW5Sb29tUmVx",
+            "dWVzdBIPCgdyb29tX2lkGAEgASgNImoKEEpvaW5Sb29tUmVzcG9uc2USIQoG",
+            "cmVzdWx0GAEgASgOMhEuY3BwZ3MuUmVzdWx0Q29kZRIPCgdyb29tX2lkGAIg",
+            "ASgNEiIKB3BsYXllcnMYAyADKAsyES5jcHBncy5QbGF5ZXJJbmZvIjEKDFBs",
+            "YXllckpvaW5lZBIhCgZwbGF5ZXIYASABKAsyES5jcHBncy5QbGF5ZXJJbmZv",
+            "Ih8KClBsYXllckxlZnQSEQoJcGxheWVyX2lkGAEgASgEIjYKCU1vdmVJbnB1",
+            "dBILCgNzZXEYASABKA0SDQoFZGlyX3gYAiABKAISDQoFZGlyX3oYAyABKAIi",
+            "XQoOUGxheWVyU25hcHNob3QSEQoJcGxheWVyX2lkGAEgASgEEgkKAXgYAiAB",
+            "KAISCQoBehgDIAEoAhIWCg5sYXN0X2lucHV0X3NlcRgEIAEoDRIKCgJocBgF",
+            "IAEoDSJFCg1Xb3JsZFNuYXBzaG90EgwKBHRpY2sYASABKA0SJgoHcGxheWVy",
+            "cxgCIAMoCzIVLmNwcGdzLlBsYXllclNuYXBzaG90IlsKDFNraWxsUmVxdWVz",
+            "dBITCgtyZXF1ZXN0X3NlcRgBIAEoDRIQCghza2lsbF9pZBgCIAEoDRIRCgl0",
+            "YXJnZXRfaWQYAyABKAQSEQoJdmlld190aWNrGAQgASgNIpYBCgtTa2lsbFJl",
+            "c3VsdBITCgtyZXF1ZXN0X3NlcRgBIAEoDRImCgZyZXN1bHQYAiABKA4yFi5j",
+            "cHBncy5Ta2lsbFJlc3VsdENvZGUSEAoIc2tpbGxfaWQYAyABKA0SEgoKcmVh",
+            "ZHlfdGljaxgEIAEoDRIWCg51c2VkX3ZpZXdfdGljaxgFIAEoDRIMCgR0aWNr",
+            "GAYgASgNIj8KCFNraWxsSGl0EhEKCXRhcmdldF9pZBgBIAEoBBIOCgZkYW1h",
+            "Z2UYAiABKA0SEAoIaHBfYWZ0ZXIYAyABKA0iXgoKU2tpbGxFdmVudBIMCgR0",
+            "aWNrGAEgASgNEhEKCWNhc3Rlcl9pZBgCIAEoBBIQCghza2lsbF9pZBgDIAEo",
+            "DRIdCgRoaXRzGAQgAygLMg8uY3BwZ3MuU2tpbGxIaXQiCgoIVWRwUmVhZHki",
+            "FAoSVWRwRmFsbGJhY2tSZXF1ZXN0IhkKCFVkcEhlbGxvEg0KBXRva2VuGAEg",
+            "ASgEIhwKC1VkcEhlbGxvQWNrEg0KBXRva2VuGAEgASgEKqABCgpSZXN1bHRD",
+            "b2RlEg0KCVJFU1VMVF9PSxAAEhgKFFJFU1VMVF9JTlZBTElEX1NUQVRFEAES",
+            "GwoXUkVTVUxUX0lOVkFMSURfTklDS05BTUUQAhIdChlSRVNVTFRfRFVQTElD",
+            "QVRFX05JQ0tOQU1FEAMSFwoTUkVTVUxUX0lOVkFMSURfUk9PTRAEEhQKEFJF",
+            "U1VMVF9ST09NX0ZVTEwQBSrfAQoPU2tpbGxSZXN1bHRDb2RlEgwKCFNLSUxM",
+            "X09LEAASFQoRU0tJTExfTk9UX0lOX1JPT00QARIXChNTS0lMTF9TVEFMRV9S",
+            "RVFVRVNUEAISFQoRU0tJTExfQ0FTVEVSX0RFQUQQAxIXChNTS0lMTF9VTktO",
+            "T1dOX1NLSUxMEAQSFQoRU0tJTExfT05fQ09PTERPV04QBRIYChRTS0lMTF9J",
+            "TlZBTElEX1RBUkdFVBAGEhUKEVNLSUxMX1RBUkdFVF9ERUFEEAcSFgoSU0tJ",
+            "TExfT1VUX09GX1JBTkdFEAhCG0gDqgIWQ3BwR2FtZVNlcnZlci5Qcm90b2Nv",
+            "bGIGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(new[] {typeof(global::CppGameServer.Protocol.ResultCode), typeof(global::CppGameServer.Protocol.SkillResultCode), }, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerInfo), global::CppGameServer.Protocol.PlayerInfo.Parser, new[]{ "PlayerId", "Nickname" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.LoginRequest), global::CppGameServer.Protocol.LoginRequest.Parser, new[]{ "Nickname" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.LoginResponse), global::CppGameServer.Protocol.LoginResponse.Parser, new[]{ "Result", "Player" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.LoginResponse), global::CppGameServer.Protocol.LoginResponse.Parser, new[]{ "Result", "Player", "UdpToken" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.JoinRoomRequest), global::CppGameServer.Protocol.JoinRoomRequest.Parser, new[]{ "RoomId" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.JoinRoomResponse), global::CppGameServer.Protocol.JoinRoomResponse.Parser, new[]{ "Result", "RoomId", "Players" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.PlayerJoined), global::CppGameServer.Protocol.PlayerJoined.Parser, new[]{ "Player" }, null, null, null, null),
@@ -73,7 +76,11 @@ namespace CppGameServer.Protocol {
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillRequest), global::CppGameServer.Protocol.SkillRequest.Parser, new[]{ "RequestSeq", "SkillId", "TargetId", "ViewTick" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillResult), global::CppGameServer.Protocol.SkillResult.Parser, new[]{ "RequestSeq", "Result", "SkillId", "ReadyTick", "UsedViewTick", "Tick" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillHit), global::CppGameServer.Protocol.SkillHit.Parser, new[]{ "TargetId", "Damage", "HpAfter" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillEvent), global::CppGameServer.Protocol.SkillEvent.Parser, new[]{ "Tick", "CasterId", "SkillId", "Hits" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.SkillEvent), global::CppGameServer.Protocol.SkillEvent.Parser, new[]{ "Tick", "CasterId", "SkillId", "Hits" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.UdpReady), global::CppGameServer.Protocol.UdpReady.Parser, null, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.UdpFallbackRequest), global::CppGameServer.Protocol.UdpFallbackRequest.Parser, null, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.UdpHello), global::CppGameServer.Protocol.UdpHello.Parser, new[]{ "Token" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::CppGameServer.Protocol.UdpHelloAck), global::CppGameServer.Protocol.UdpHelloAck.Parser, new[]{ "Token" }, null, null, null, null)
           }));
     }
     #endregion
@@ -600,6 +607,7 @@ namespace CppGameServer.Protocol {
     public LoginResponse(LoginResponse other) : this() {
       result_ = other.result_;
       player_ = other.player_ != null ? other.player_.Clone() : null;
+      udpToken_ = other.udpToken_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
@@ -636,6 +644,22 @@ namespace CppGameServer.Protocol {
       }
     }
 
+    /// <summary>Field number for the "udp_token" field.</summary>
+    public const int UdpTokenFieldNumber = 3;
+    private ulong udpToken_;
+    /// <summary>
+    /// UDP 스냅샷 연결용 임의 64비트 토큰. result 가 RESULT_OK 이고 서버가 UDP 를 켜 둔 때만 0 이 아니다.
+    /// 0(필드 없음)이면 이 서버는 UDP 를 쓰지 않으니 TCP 만 쓴다. 토큰은 이 TCP 연결로만 전달하고 UDP Hello 로 세션과 주소를 잇는다.
+    /// </summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong UdpToken {
+      get { return udpToken_; }
+      set {
+        udpToken_ = value;
+      }
+    }
+
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
@@ -653,6 +677,7 @@ namespace CppGameServer.Protocol {
       }
       if (Result != other.Result) return false;
       if (!object.Equals(Player, other.Player)) return false;
+      if (UdpToken != other.UdpToken) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -662,6 +687,7 @@ namespace CppGameServer.Protocol {
       int hash = 1;
       if (Result != global::CppGameServer.Protocol.ResultCode.ResultOk) hash ^= Result.GetHashCode();
       if (player_ != null) hash ^= Player.GetHashCode();
+      if (UdpToken != 0UL) hash ^= UdpToken.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -688,6 +714,10 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(18);
         output.WriteMessage(Player);
       }
+      if (UdpToken != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(UdpToken);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -706,6 +736,10 @@ namespace CppGameServer.Protocol {
         output.WriteRawTag(18);
         output.WriteMessage(Player);
       }
+      if (UdpToken != 0UL) {
+        output.WriteRawTag(24);
+        output.WriteUInt64(UdpToken);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -721,6 +755,9 @@ namespace CppGameServer.Protocol {
       }
       if (player_ != null) {
         size += 1 + pb::CodedOutputStream.ComputeMessageSize(Player);
+      }
+      if (UdpToken != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(UdpToken);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -742,6 +779,9 @@ namespace CppGameServer.Protocol {
           Player = new global::CppGameServer.Protocol.PlayerInfo();
         }
         Player.MergeFrom(other.Player);
+      }
+      if (other.UdpToken != 0UL) {
+        UdpToken = other.UdpToken;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
@@ -769,6 +809,10 @@ namespace CppGameServer.Protocol {
             input.ReadMessage(Player);
             break;
           }
+          case 24: {
+            UdpToken = input.ReadUInt64();
+            break;
+          }
         }
       }
     #endif
@@ -793,6 +837,10 @@ namespace CppGameServer.Protocol {
               Player = new global::CppGameServer.Protocol.PlayerInfo();
             }
             input.ReadMessage(Player);
+            break;
+          }
+          case 24: {
+            UdpToken = input.ReadUInt64();
             break;
           }
         }
@@ -3739,6 +3787,703 @@ namespace CppGameServer.Protocol {
           }
           case 34: {
             hits_.AddEntriesFrom(ref input, _repeated_hits_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// type 14, 클라이언트 -> 서버 (TCP). UDP Hello 에 서버가 응답했음을 확인했으니 이제부터 스냅샷을 UDP 로 보내 달라는 요청.
+  /// 서버가 그 세션의 UDP 주소를 아직 모르면 무시하고 TCP 를 유지한다. 내용 없음.
+  /// </summary>
+  public sealed partial class UdpReady : pb::IMessage<UdpReady>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<UdpReady> _parser = new pb::MessageParser<UdpReady>(() => new UdpReady());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<UdpReady> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[14]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpReady() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpReady(UdpReady other) : this() {
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpReady Clone() {
+      return new UdpReady(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as UdpReady);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(UdpReady other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(UdpReady other) {
+      if (other == null) {
+        return;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// type 15, 클라이언트 -> 서버 (TCP). UDP 스냅샷이 오지 않아서 TCP 로 돌아가 달라는 요청. 내용 없음.
+  /// </summary>
+  public sealed partial class UdpFallbackRequest : pb::IMessage<UdpFallbackRequest>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<UdpFallbackRequest> _parser = new pb::MessageParser<UdpFallbackRequest>(() => new UdpFallbackRequest());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<UdpFallbackRequest> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[15]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpFallbackRequest() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpFallbackRequest(UdpFallbackRequest other) : this() {
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpFallbackRequest Clone() {
+      return new UdpFallbackRequest(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as UdpFallbackRequest);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(UdpFallbackRequest other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(UdpFallbackRequest other) {
+      if (other == null) {
+        return;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// type 16, 클라이언트 -> 서버 (UDP 데이터그램). LoginResponse.udp_token 을 담아 반복 전송한다.
+  /// 서버는 토큰으로 세션을 찾아 보낸 주소를 그 세션의 UDP 주소로 기억하고 UdpHelloAck 로 응답한다.
+  /// 모르는 토큰이거나 형식이 틀린 데이터그램에는 아무 응답도 하지 않는다.
+  /// </summary>
+  public sealed partial class UdpHello : pb::IMessage<UdpHello>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<UdpHello> _parser = new pb::MessageParser<UdpHello>(() => new UdpHello());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<UdpHello> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[16]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpHello() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpHello(UdpHello other) : this() {
+      token_ = other.token_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpHello Clone() {
+      return new UdpHello(this);
+    }
+
+    /// <summary>Field number for the "token" field.</summary>
+    public const int TokenFieldNumber = 1;
+    private ulong token_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong Token {
+      get { return token_; }
+      set {
+        token_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as UdpHello);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(UdpHello other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Token != other.Token) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Token != 0UL) hash ^= Token.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Token != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(Token);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Token != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(Token);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Token != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(Token);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(UdpHello other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Token != 0UL) {
+        Token = other.Token;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Token = input.ReadUInt64();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Token = input.ReadUInt64();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// type 17, 서버 -> 클라이언트 (UDP 데이터그램). UdpHello 에 대한 응답. 받은 토큰을 그대로 돌려준다.
+  /// </summary>
+  public sealed partial class UdpHelloAck : pb::IMessage<UdpHelloAck>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<UdpHelloAck> _parser = new pb::MessageParser<UdpHelloAck>(() => new UdpHelloAck());
+    private pb::UnknownFieldSet _unknownFields;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<UdpHelloAck> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::CppGameServer.Protocol.GameReflection.Descriptor.MessageTypes[17]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpHelloAck() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpHelloAck(UdpHelloAck other) : this() {
+      token_ = other.token_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public UdpHelloAck Clone() {
+      return new UdpHelloAck(this);
+    }
+
+    /// <summary>Field number for the "token" field.</summary>
+    public const int TokenFieldNumber = 1;
+    private ulong token_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public ulong Token {
+      get { return token_; }
+      set {
+        token_ = value;
+      }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as UdpHelloAck);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(UdpHelloAck other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Token != other.Token) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (Token != 0UL) hash ^= Token.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (Token != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(Token);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (Token != 0UL) {
+        output.WriteRawTag(8);
+        output.WriteUInt64(Token);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (Token != 0UL) {
+        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(Token);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(UdpHelloAck other) {
+      if (other == null) {
+        return;
+      }
+      if (other.Token != 0UL) {
+        Token = other.Token;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Token = input.ReadUInt64();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Token = input.ReadUInt64();
             break;
           }
         }
