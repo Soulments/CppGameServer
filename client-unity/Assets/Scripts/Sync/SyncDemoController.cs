@@ -240,7 +240,7 @@ namespace CppGameServer.Sync
                 if (p.PlayerId == me && me != 0)
                 {
                     _myAlive = p.Hp > 0;
-                    _predicted.OnSnapshot(snapshot.Tick, p.X, p.Z, p.LastInputSeq, _myAlive);  // 내 항목은 예측 보정에도 쓴다 (빠짐없이, 순서대로)
+                    _predicted.OnSnapshot(snapshot.Tick, p.X, p.Z, p.LastInputSeq, _myAlive);  // 내 항목은 예측 보정에도 쓴다 (UDP 면 틱이 건너뛸 수 있다. LobbyClient 가 옛 틱은 이미 걸러 준다)
                 }
             }
             // GameClient.Tick() 이 메인 스레드에서 이벤트를 전달하므로, 도착 시각은 그 프레임의 시각이다.

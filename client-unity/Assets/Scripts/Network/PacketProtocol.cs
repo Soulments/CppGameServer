@@ -29,6 +29,15 @@ namespace CppGameServer.Network
         public const ushort SkillResult = 12;
         public const ushort SkillEvent = 13;
 
+        // UDP 스냅샷 (docs/protocol.md 11장). UdpReady, UdpFallbackRequest 는 TCP 로, UdpHello, UdpHelloAck 는 UDP 데이터그램으로 보낸다.
+        public const ushort UdpReady = 14;
+        public const ushort UdpFallbackRequest = 15;
+        public const ushort UdpHello = 16;
+        public const ushort UdpHelloAck = 17;
+
+        /// <summary>UDP 데이터그램 하나(헤더 포함)의 최대 크기. 이보다 크면 보내지도 받지도 않는다.</summary>
+        public const int MaxDatagramSize = 1200;
+
         public static byte[] Encode(ushort type, byte[] payload)
         {
             int size = payload == null ? 0 : payload.Length;
@@ -47,6 +56,34 @@ namespace CppGameServer.Network
                 Buffer.BlockCopy(payload, 0, buffer, HeaderSize, size);
             }
             return buffer;
+        }
+
+        /// <summary>
+        /// 수신한 데이터그램을 검사해서 패킷 종류와 payload 를 꺼낸다. 데이터그램 하나가 패킷 하나이므로 크기가 4 이상 1200 이하이고
+        /// 헤더의 payloadSize 가 나머지 바이트 수와 정확히 같아야 한다. 틀리면 false (UDP 는 이런 데이터그램을 조용히 버린다).
+        /// </summary>
+        public static bool TryDecodeDatagram(byte[] data, int length, out ushort type, out byte[] payload)
+        {
+            type = 0;
+            payload = null;
+            if (data == null || length < HeaderSize || length > MaxDatagramSize || length > data.Length)
+            {
+                return false;
+            }
+
+            ushort size;
+            DecodeHeader(data, out size, out type);
+            if (size != length - HeaderSize)
+            {
+                return false;
+            }
+
+            payload = new byte[size];
+            if (size > 0)
+            {
+                Buffer.BlockCopy(data, HeaderSize, payload, 0, size);
+            }
+            return true;
         }
 
         public static void DecodeHeader(byte[] header, out ushort payloadSize, out ushort type)

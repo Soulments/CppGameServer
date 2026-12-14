@@ -20,7 +20,20 @@ namespace CppGameServer.Network
         public event Action<string> Disconnected;
         public event Action<ushort, byte[]> PacketReceived;
 
+        /// <summary>Tick() 이 이벤트를 모두 전달한 뒤 매번 발생한다 (메인 스레드). UDP 연결처럼 프레임마다 시간을 보는 것이 쓴다.</summary>
+        public event Action Ticked;
+
+        /// <summary>연결이 닫히는 순간 한 번 발생한다. Disconnected 와 달리 Tick() 을 기다리지 않고 닫는 스레드에서 바로 불려서, 자원 정리용이다.</summary>
+        public event Action Closed;
+
         public double PingIntervalSeconds = 3.0;
+
+        /// <summary>Connect 에 넘긴 서버 주소 (UDP 소켓이 같은 호스트와 포트로 연결한다).</summary>
+        public string Host { get; private set; }
+        public int Port { get; private set; }
+
+        /// <summary>이 클라이언트가 만들어진 뒤 경과한 초 (단조 증가).</summary>
+        public double Now { get { return _clock.Elapsed.TotalSeconds; } }
 
         public double LastRttMs { get; private set; }
         public int PongCount { get; private set; }
@@ -48,6 +61,8 @@ namespace CppGameServer.Network
                 throw new InvalidOperationException("Connect() was already called");
             }
 
+            Host = host;
+            Port = port;
             _tcp = new TcpClient();
             _tcp.NoDelay = true;
             Task.Run(() => ConnectAndRead(host, port));
@@ -71,6 +86,9 @@ namespace CppGameServer.Network
                     SendPing();
                 }
             }
+
+            var ticked = Ticked;
+            if (ticked != null) ticked();
         }
 
         public bool Send(ushort type, byte[] payload)
@@ -225,6 +243,9 @@ namespace CppGameServer.Network
             {
                 // 이미 닫힌 소켓은 무시한다.
             }
+
+            var closed = Closed;
+            if (closed != null) closed();
 
             Enqueue(() =>
             {
