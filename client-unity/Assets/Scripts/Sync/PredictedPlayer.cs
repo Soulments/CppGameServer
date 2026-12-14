@@ -29,7 +29,17 @@ namespace CppGameServer.Sync
     ///  죽은 사실을 알기까지 걸린 지연(왕복) 동안 앞서 예측해 둔 이동은 한 번 되돌려진다 (사망 순간의 작은 보정).
     ///  HP 가 다시 0 보다 커지면(부활) 일반 보정으로 돌아가고, 스폰 위치까지의 큰 차이는 한 번에 맞춘다.
     ///
-    /// 호출 규칙: 프레임마다 Update(now, 입력)을, 내 스냅샷 항목이 올 때마다(빠짐없이, 순서대로) OnSnapshot 을 부른다.
+    /// 스냅샷 유실과 순서 뒤바뀜 (UDP 스냅샷, docs/protocol.md 11장)
+    ///  - 틱이 앞서지 않은 스냅샷(옛 것, 중복)은 버린다 (StaleDropped). 틱이 크게(RestartTickGap 초과) 줄면 서버 재시작으로 보고 Reset 한다.
+    ///  - 틱이 건너뛰었는데(GapCount) 그 사이에 seq 가 바뀌었다면, 바뀐 스냅샷을 잃어서 "첫 이동이 적용된 서버 틱"을 알 수 없다.
+    ///    그러면 후보(건너뛴 구간의 각 틱)마다 대응하는 로컬 틱의 예측 위치를 서버 위치와 비교해서, 일치하는 후보를 대응으로 정한다.
+    ///    서버와 클라이언트의 이동 계산이 같고 입력이 같은 틱에 적용됐다면 정답 후보에서는 정확히 일치한다 (AgreementCount).
+    ///    후보 중 아직 로컬 틱이 오지 않은 것이 있으면 그 틱이 지난 뒤로 미룬다 (AnchorDeferred, 지연이 작을 때의 DeferredCount 와 같은 이유).
+    ///    일치하는 후보가 없으면 실제로 어긋난 것이므로(서버가 입력을 로컬과 다른 틱에 적용했다, 이동 계산이 다르다 등) 서버 위치에
+    ///    가장 가까운 후보를 대응으로 삼아 보정한다 (AnchorGuessed). 정답을 모르므로 이 보정은 최대 후보 구간만큼의 오차를 가질 수 있으나,
+    ///    대응을 가장 늦은 후보(스냅샷을 잃지 않았을 때와 같은 가정)로 두었을 때보다 보정량이 작다.
+    ///
+    /// 호출 규칙: 프레임마다 Update(now, 입력)을, 내 스냅샷 항목이 올 때마다(순서나 연속 여부는 상관없다) OnSnapshot 을 부른다.
     /// 시각(now)은 단조 증가하는 초 단위 시계면 된다.
     /// </summary>
     public sealed class PredictedPlayer
@@ -41,6 +51,8 @@ namespace CppGameServer.Sync
         private const float SnapDistance = 2.0f;      // 이보다 크게 어긋나면 부드럽게 보정하지 않고 바로 맞춘다
         private const double SmoothingSeconds = 0.1;  // 보정량이 줄어드는 시간 상수
         private const double Dt = PlayerMovement.TickSeconds;
+        private const uint RestartTickGap = 100;      // 서버 틱이 이보다 크게 줄면 서버가 다시 시작한 것으로 본다 (SnapshotInterpolator 와 같은 값)
+        private const uint MaxAnchorRange = 40;       // 대응을 이만큼(2초) 못 정하면 가장 가까운 후보로 보정한다
 
         private struct Entry
         {
@@ -54,7 +66,10 @@ namespace CppGameServer.Sync
         private readonly Dictionary<uint, uint> _seqTick = new Dictionary<uint, uint>();  // seq -> 첫 이동이 적용되는 로컬 틱
         private struct Deferred
         {
-            public uint ClientTick;
+            public uint ReadyTick;   // 로컬 틱이 이 값 이상이 되면 비교한다
+            public uint ClientTick;  // 비교할 로컬 틱 (NeedsAnchor 가 아닐 때)
+            public bool NeedsAnchor; // 서버 틱 대응을 몰라서 후보를 평가해야 한다
+            public uint ServerTick, Seq, AnchorLow;
             public float X, Z;
         }
 
@@ -73,6 +88,9 @@ namespace CppGameServer.Sync
         private double _lastNow;
         private uint _lastSeq;
         private uint _anchorServerTick;
+        private bool _anchorKnown = true;   // false 면 seq 가 바뀐 스냅샷을 잃어서 _anchorServerTick 을 알 수 없다
+        private uint _anchorLow;            // 알 수 없을 때, 첫 이동이 적용된 서버 틱이 이 값 이상이다 (마지막으로 받은 틱 + 1)
+        private uint _lastServerTick;
         private bool _dead;
 
         /// <param name="send">(seq, dirX, dirZ) 를 서버로 보내고 성공 여부를 돌려준다.</param>
@@ -103,6 +121,18 @@ namespace CppGameServer.Sync
         public int CorrectionCount { get; private set; }
         public int AgreementCount { get; private set; }
         public int SnapCount { get; private set; }
+
+        /// <summary>틱이 앞서지 않아서(옛 것이거나 중복) 버린 스냅샷 수.</summary>
+        public int StaleDropped { get; private set; }
+
+        /// <summary>틱이 건너뛴 횟수 (스냅샷 유실 또는 늦게 도착해서 순서가 바뀐 것).</summary>
+        public int GapCount { get; private set; }
+
+        /// <summary>서버 틱 대응을 모르는데 후보의 로컬 틱이 아직 오지 않아서 나중으로 미룬 스냅샷 수.</summary>
+        public int AnchorDeferred { get; private set; }
+
+        /// <summary>서버 틱 대응을 모르고 일치하는 후보도 없어서, 서버 위치에 가장 가까운 후보로 보정한 횟수.</summary>
+        public int AnchorGuessed { get; private set; }
 
         /// <summary>대응하는 로컬 틱이 아직 없어서 나중에 비교하려고 보관한 스냅샷 수 (지연이 아주 작을 때만 생긴다).</summary>
         public int DeferredCount { get; private set; }
@@ -155,14 +185,44 @@ namespace CppGameServer.Sync
                 _z = _prevZ = z;
                 _lastSeq = lastInputSeq;
                 _anchorServerTick = serverTick;
+                _anchorKnown = true;
+                _lastServerTick = serverTick;
                 Store(_tick, 0f, 0f, x, z);
                 return;
             }
 
+            if (serverTick <= _lastServerTick)
+            {
+                if (_lastServerTick - serverTick <= RestartTickGap)
+                {
+                    StaleDropped++;  // 옛 스냅샷이거나 중복: 이미 반영한 것보다 앞선 상태가 아니다
+                    return;
+                }
+                // 서버가 다시 시작했다: 지금까지의 대응과 기록은 의미가 없다.
+                Reset();
+                OnSnapshot(serverTick, x, z, lastInputSeq, alive);
+                return;
+            }
+
+            uint previousTick = _lastServerTick;
+            bool gap = serverTick > previousTick + 1;
+            if (gap) GapCount++;
+            _lastServerTick = serverTick;
+
             if (lastInputSeq != _lastSeq)
             {
                 _lastSeq = lastInputSeq;
-                _anchorServerTick = serverTick;  // 이 seq 가 처음 보인 스냅샷 = 첫 이동이 적용된 서버 틱
+                if (gap)
+                {
+                    // 바뀐 순간의 스냅샷을 잃었을 수 있다: 첫 이동은 건너뛴 구간 어딘가에서 적용됐다.
+                    _anchorKnown = false;
+                    _anchorLow = previousTick + 1;
+                }
+                else
+                {
+                    _anchorKnown = true;
+                    _anchorServerTick = serverTick;  // 이 seq 가 처음 보인 스냅샷 = 첫 이동이 적용된 서버 틱
+                }
             }
 
             if (!alive)
@@ -177,6 +237,12 @@ namespace CppGameServer.Sync
             }
             _dead = false;
 
+            if (!_anchorKnown && lastInputSeq != 0)
+            {
+                ResolveAnchor(serverTick, lastInputSeq, x, z, _anchorLow, true);
+                return;
+            }
+
             uint clientTick;
             switch (TryMapTick(serverTick, lastInputSeq, out clientTick))
             {
@@ -185,8 +251,7 @@ namespace CppGameServer.Sync
                     // 틀린 것이 아니라 비교할 로컬 기록이 아직 없는 것이다. 스냅으로 맞추면 화면이 튀고, 그냥 버리면 오차가
                     // 영원히 보정되지 않으므로(스냅샷이 매번 로컬 틱보다 먼저 오는 위상일 수 있다) 보관했다가 그 틱이 지난 뒤 비교한다.
                     DeferredCount++;
-                    _deferred.Add(new Deferred { ClientTick = clientTick, X = x, Z = z });
-                    if (_deferred.Count > MaxDeferred) _deferred.RemoveAt(0);
+                    AddDeferred(new Deferred { ReadyTick = clientTick, ClientTick = clientTick, X = x, Z = z });
                     return;
                 case MapResult.Unknown:
                     SnapTo(x, z);
@@ -194,6 +259,87 @@ namespace CppGameServer.Sync
             }
 
             Compare(clientTick, x, z);
+        }
+
+        private void AddDeferred(Deferred d)
+        {
+            _deferred.Add(d);
+            if (_deferred.Count > MaxDeferred) _deferred.RemoveAt(0);
+        }
+
+        // 서버 틱 대응을 모를 때: 후보 틱마다 로컬 예측 위치와 비교해서 일치하는 것을 대응으로 정한다.
+        // 후보는 서버 틱 anchorLow ~ serverTick 중 어느 틱에 이 seq 의 첫 이동이 적용됐는가이다.
+        private void ResolveAnchor(uint serverTick, uint lastInputSeq, float x, float z, uint anchorLow, bool mayDefer)
+        {
+            uint inputTick;
+            if (!_seqTick.TryGetValue(lastInputSeq, out inputTick))
+            {
+                SnapTo(x, z);  // 모르는 입력 번호 (TryMapTick 의 Unknown 과 같다)
+                _anchorKnown = true;
+                _anchorServerTick = serverTick;
+                return;
+            }
+
+            bool haveBest = false;
+            int behind = 0;
+            float bestDistance = 0f;
+            uint bestCandidate = 0, bestClientTick = 0;
+            for (uint candidate = serverTick; ; candidate--)
+            {
+                uint clientTick = inputTick + (serverTick - candidate);
+                if (clientTick > _tick)
+                {
+                    behind++;  // 이 후보의 로컬 틱은 아직 오지 않았다
+                }
+                else if (_tick - clientTick < HistorySize - 1)
+                {
+                    Entry e = _history[clientTick % HistorySize];
+                    if (e.Used && e.Tick == clientTick)
+                    {
+                        float dx = x - e.X, dz = z - e.Z;
+                        if (Math.Abs(dx) <= AgreeEpsilon && Math.Abs(dz) <= AgreeEpsilon)
+                        {
+                            _anchorKnown = true;
+                            _anchorServerTick = candidate;
+                            AgreementCount++;
+                            return;
+                        }
+                        float distance = (float)Math.Sqrt(dx * dx + dz * dz);
+                        if (!haveBest || distance < bestDistance)  // 같으면 서버 틱에 가까운 후보를 남긴다
+                        {
+                            haveBest = true;
+                            bestDistance = distance;
+                            bestCandidate = candidate;
+                            bestClientTick = clientTick;
+                        }
+                    }
+                }
+                if (candidate <= anchorLow) break;
+            }
+
+            bool gaveUp = serverTick - anchorLow > MaxAnchorRange;
+            if (behind > 0 && mayDefer && !gaveUp)
+            {
+                // 정답 후보가 아직 오지 않은 로컬 틱일 수 있다: 가장 늦은 후보의 틱이 지난 뒤에 평가한다.
+                AnchorDeferred++;
+                uint ready = inputTick + (serverTick - anchorLow);
+                AddDeferred(new Deferred { ReadyTick = ready, NeedsAnchor = true, ServerTick = serverTick, Seq = lastInputSeq, AnchorLow = anchorLow, X = x, Z = z });
+                return;
+            }
+
+            if (!haveBest)
+            {
+                SnapTo(x, z);  // 비교할 기록이 하나도 없다
+                _anchorKnown = true;
+                _anchorServerTick = serverTick;
+                return;
+            }
+
+            // 일치하는 후보가 없다: 실제로 어긋났다. 서버 위치에 가장 가까운 후보를 대응으로 삼고 보정한다.
+            AnchorGuessed++;
+            _anchorKnown = true;
+            _anchorServerTick = bestCandidate;
+            Reconcile(bestClientTick, x, z);
         }
 
         // 서버 위치를 같은 로컬 틱의 예측 위치와 비교해서 일치하면 두고, 다르면 다시 계산한다.
@@ -212,15 +358,35 @@ namespace CppGameServer.Sync
         // 로컬 틱이 따라온 보관 중인 스냅샷을 비교한다 (순서대로).
         private void ProcessDeferred()
         {
-            int done = 0;
-            while (done < _deferred.Count && _deferred[done].ClientTick <= _tick)
+            int ready = 0;
+            while (ready < _deferred.Count && _deferred[ready].ReadyTick <= _tick) ready++;
+            if (ready == 0) return;
+            var due = _deferred.GetRange(0, ready);  // 처리 중에 SnapTo 가 _deferred 를 비울 수 있으므로 먼저 떼어 낸다
+            _deferred.RemoveRange(0, ready);
+
+            foreach (Deferred d in due)
             {
-                Deferred d = _deferred[done++];
+                if (d.NeedsAnchor)
+                {
+                    if (_anchorKnown) CompareByAnchor(d);
+                    else ResolveAnchor(d.ServerTick, d.Seq, d.X, d.Z, d.AnchorLow, false);
+                    continue;
+                }
                 Entry e = _history[d.ClientTick % HistorySize];
                 if (!e.Used || e.Tick != d.ClientTick) continue;  // 기록이 지워졌다 (스냅 등): 버린다
                 Compare(d.ClientTick, d.X, d.Z);
             }
-            if (done > 0) _deferred.RemoveRange(0, done);
+        }
+
+        // 미뤄 둔 스냅샷을, 그 사이에 정해진 서버 틱 대응으로 비교한다.
+        private void CompareByAnchor(Deferred d)
+        {
+            uint inputTick;
+            if (!_seqTick.TryGetValue(d.Seq, out inputTick)) return;
+            uint clientTick = inputTick + (d.ServerTick - _anchorServerTick);
+            if (clientTick > _tick || _tick - clientTick >= HistorySize - 1) return;
+            Entry e = _history[clientTick % HistorySize];
+            if (e.Used && e.Tick == clientTick) Compare(clientTick, d.X, d.Z);
         }
 
         /// <summary>모든 상태를 지우고 다음 스냅샷부터 다시 시작한다 (재접속 등).</summary>
@@ -234,6 +400,8 @@ namespace CppGameServer.Sync
             _accum = 0;
             _offsetX = _offsetZ = 0f;
             _lastSeq = 0;
+            _anchorKnown = true;
+            _lastServerTick = 0;
             _dead = false;
         }
 
