@@ -216,11 +216,13 @@ def test_login_gives_unique_udp_tokens(port):
 
 
 def test_udp_port_is_the_tcp_port(port):
-    # 서버가 TCP 와 같은 번호의 UDP 포트를 열었으므로 같은 번호를 다시 바인딩할 수 없다
+    # 서버가 TCP 와 같은 번호의 UDP 포트를 열었으므로 같은 번호를 다시 바인딩할 수 없다.
+    # 서버가 열어 둔 주소(모든 인터페이스)와 같은 주소로 바인딩해야 한다: Windows 는 더 구체적인 주소(127.0.0.1)의 바인딩은
+    # 허용하므로 그렇게 확인하면 열려 있는데도 비어 있다고 나온다 (CI 의 Windows 에서 확인).
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         try:
-            probe.bind(("127.0.0.1", port))
+            probe.bind(("0.0.0.0", port))
         except OSError:
             return
         raise AssertionError("udp port %d is free: the server did not open it" % port)
