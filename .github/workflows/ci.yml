@@ -34,6 +34,9 @@ jobs:
       - name: Integration test (M4 lag compensation)
         run: python3 tools/test_m4_lag.py --server build/cppgameserver
 
+      - name: Integration test (UDP snapshots, server side)
+        run: python3 tools/test_udp.py --server build/cppgameserver
+
       - name: Latency and loss proxy self-test
         run: python3 tools/test_proxy.py --server build/cppgameserver
 
@@ -124,6 +127,9 @@ jobs:
 
       - name: Integration test (M4 lag compensation)
         run: python tools/test_m4_lag.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (UDP snapshots, server side)
+        run: python tools/test_udp.py --server build/Release/cppgameserver.exe
 
       - name: Build IOCP echo sample (MSVC)
         run: |
