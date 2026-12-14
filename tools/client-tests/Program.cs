@@ -50,6 +50,7 @@ public static partial class Program
             RunUnitTests();
             RunPredictionTests(args.Length > 1 ? args[1] : null);  // 선택 인자: 골든 벡터 파일 (server/tests/movement_vectors.txt)
             RunSkillTests();
+            RunUdpUnitTests();
         }
         else if (mode == "e2e" && args.Length > 1)
         {
@@ -66,13 +67,23 @@ public static partial class Program
             bool lagOnly = args.Length > 3 && args[3] == "lag-only";
             Run("measure: connection quality and lag compensation", () => RunMeasure(int.Parse(args[1]), margin, lagOnly));
         }
+        else if (mode == "e2e-udp" && args.Length > 2)
+        {
+            // e2e-udp <서버 포트> <프록시 포트>: 프록시 포트는 TCP 프록시(tools/latency_proxy.py)가 연다. 같은 번호의 UDP 포트는 이 테스트의 중계기가 연다.
+            Run("e2e: udp snapshots (direct, loss and reordering, cut and blocked network, roster events)", () => RunE2EUdp(int.Parse(args[1]), int.Parse(args[2])));
+        }
+        else if (mode == "e2e-udp-off" && args.Length > 1)
+        {
+            // e2e-udp-off <포트>: UDP 를 끈 서버(네 번째 인자 0)에서 UDP 를 켠 클라이언트도 TCP 로 잘 동작한다.
+            Run("e2e: client with udp enabled against a server with udp off", () => RunE2EUdpOff(int.Parse(args[1])));
+        }
         else if (mode == "e2e-predict" && args.Length > 1)
         {
             Run("e2e: client prediction through a latency proxy", () => RunE2EPredict(int.Parse(args[1])));
         }
         else
         {
-            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | measure <port> [margin] [lag-only]");
+            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | e2e-udp <serverPort> <proxyPort> | e2e-udp-off <port> | measure <port> [margin] [lag-only]");
             return 2;
         }
 
@@ -417,10 +428,11 @@ public static partial class Program
         public SnapshotInterpolator Interpolator;
         public Func<double> Clock;
 
-        public Peer(int port)
+        public Peer(int port, bool udp = false)
         {
             Client.PingIntervalSeconds = 1.0;
             Lobby = new LobbyClient(Client);
+            Lobby.UdpEnabled = udp;
             Client.Connected += () => Connected = true;
             Client.Disconnected += r => Disconnects.Add(r);
             Lobby.LoginCompleted += (r, p) => { LoginResult = r; if (p != null) PlayerId = p.PlayerId; };
