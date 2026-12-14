@@ -49,6 +49,8 @@ private:
     bool HandleJoinRoom(net::Session& session, const std::uint8_t* data, std::size_t size);
     bool HandleMoveInput(net::Session& session, const std::uint8_t* data, std::size_t size);
     bool HandleSkillRequest(net::Session& session, const std::uint8_t* data, std::size_t size);
+    bool HandleUdpReady(net::Session& session, const std::uint8_t* data, std::size_t size);
+    bool HandleUdpFallback(net::Session& session, const std::uint8_t* data, std::size_t size);
     void LeaveRoom(net::Session& session);
 
     static bool IsValidNickname(const std::string& nickname);

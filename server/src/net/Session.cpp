@@ -6,6 +6,7 @@
 #include <google/protobuf/message_lite.h>
 
 #include "net/Log.h"
+#include "net/UdpServer.h"
 
 namespace net {
 
@@ -38,6 +39,10 @@ void Session::Close(const char* reason) {
 
     Log("[session %llu] closed (%s) peer=%s", static_cast<unsigned long long>(id_), reason,
         peer_.c_str());
+
+    if (udp_ != nullptr && udpToken_ != 0) udp_->UnregisterSession(udpToken_);
+    udpActive_ = false;
+    udpBound_ = false;
 
     std::error_code ec;
     idleTimer_.cancel();
@@ -106,6 +111,43 @@ void Session::HandlePacket() {
     }
 
     if (!closed_) ReadHeader();
+}
+
+void Session::EnableUdp(UdpServer& udp) {
+    udp_ = &udp;
+    udpToken_ = udp.RegisterSession(shared_from_this());
+}
+
+void Session::OnUdpHello(const asio::ip::udp::endpoint& from) {
+    if (closed_) return;
+    if (!udpBound_ || udpEndpoint_ != from) {
+        Log("[session %llu] udp hello from %s:%u%s", static_cast<unsigned long long>(id_), from.address().to_string().c_str(),
+            static_cast<unsigned>(from.port()), udpBound_ ? " (address changed)" : "");
+    }
+    udpEndpoint_ = from;
+    udpBound_ = true;
+}
+
+bool Session::ActivateUdp() {
+    if (closed_ || !udpBound_) return false;
+    if (!udpActive_) Log("[session %llu] snapshots now sent over udp", static_cast<unsigned long long>(id_));
+    udpActive_ = true;
+    return true;
+}
+
+void Session::DeactivateUdp() {
+    if (udpActive_) Log("[session %llu] snapshots back on tcp", static_cast<unsigned long long>(id_));
+    udpActive_ = false;
+}
+
+void Session::SendSnapshot(const google::protobuf::MessageLite& snapshot) {
+    if (closed_) return;
+    if (udpActive_ && udp_ != nullptr) {
+        if (udp_->Send(udpEndpoint_, PacketType::WorldSnapshot, snapshot) != UdpServer::SendResult::TooLarge) {
+            return;  // 보냈거나, 송신 버퍼가 가득 차서 버렸다 (UDP 는 재시도하지 않는다)
+        }
+    }
+    SendMessage(PacketType::WorldSnapshot, snapshot);
 }
 
 void Session::SendMessage(PacketType type, const google::protobuf::MessageLite& message) {

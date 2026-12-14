@@ -53,6 +53,10 @@ bool GameHandler::OnPacket(net::Session& session, std::uint16_t type, const std:
             return HandleMoveInput(session, data, size);
         case PacketType::SkillRequest:
             return HandleSkillRequest(session, data, size);
+        case PacketType::UdpReady:
+            return HandleUdpReady(session, data, size);
+        case PacketType::UdpFallbackRequest:
+            return HandleUdpFallback(session, data, size);
         default:
             // 모르는 타입이거나 서버 -> 클라 방향 전용 타입을 클라이언트가 보낸 경우.
             net::Log("[session %llu] rejected: unexpected packet type %u", Sid(session),
@@ -85,6 +89,7 @@ bool GameHandler::HandleLogin(net::Session& session, const std::uint8_t* data, s
 
         response.set_result(cppgs::RESULT_OK);
         FillPlayerInfo(response.mutable_player(), session);
+        if (session.udp_token() != 0) response.set_udp_token(session.udp_token());  // 서버가 UDP 를 켠 때만
         net::Log("[session %llu] login: %s (player %llu)", Sid(session), player.nickname.c_str(),
                  static_cast<unsigned long long>(player.playerId));
     }
@@ -359,6 +364,31 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
     return true;
 }
 
+// UDP 로 전환 요청. 클라이언트가 UdpHelloAck 를 받은 뒤에만 보내는 정상 흐름이라, 조건이 맞지 않으면(UDP 꺼짐, Hello 를 받은 적 없음)
+// 이동 입력처럼 조용히 무시하고 TCP 를 유지한다. 해석할 수 없는 payload 만 프로토콜 위반이다.
+bool GameHandler::HandleUdpReady(net::Session& session, const std::uint8_t* data, std::size_t size) {
+    cppgs::UdpReady request;
+    if (!ParsePayload(request, data, size)) {
+        net::Log("[session %llu] rejected: malformed UdpReady", Sid(session));
+        return false;
+    }
+    if (!session.ActivateUdp()) {
+        net::Log("[session %llu] UdpReady ignored (udp %s)", Sid(session),
+                 session.udp_token() == 0 ? "disabled" : "address unknown, staying on tcp");
+    }
+    return true;
+}
+
+bool GameHandler::HandleUdpFallback(net::Session& session, const std::uint8_t* data, std::size_t size) {
+    cppgs::UdpFallbackRequest request;
+    if (!ParsePayload(request, data, size)) {
+        net::Log("[session %llu] rejected: malformed UdpFallbackRequest", Sid(session));
+        return false;
+    }
+    session.DeactivateUdp();
+    return true;
+}
+
 void GameHandler::Tick(std::uint32_t tick) {
     currentTick_ = tick;
 
@@ -405,7 +435,7 @@ void GameHandler::Tick(std::uint32_t tick) {
         }
 
         for (const auto& member : members) {
-            member->SendMessage(PacketType::WorldSnapshot, snapshot);
+            member->SendSnapshot(snapshot);  // UDP 가 활성인 세션은 데이터그램으로, 나머지는 TCP 로
         }
     }
 }

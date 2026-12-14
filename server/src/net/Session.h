@@ -22,6 +22,8 @@ class MessageLite;
 
 namespace net {
 
+class UdpServer;
+
 // 세션에 붙는 플레이어 상태. 게임 로직(GameHandler)이 채우고 읽는다.
 struct PlayerState {
     bool loggedIn = false;
@@ -63,6 +65,25 @@ public:
     // protobuf 메시지를 직렬화해서 [헤더 + payload] 패킷으로 보낸다.
     void SendMessage(PacketType type, const google::protobuf::MessageLite& message);
 
+    // 이 세션이 쓸 UDP 토큰을 만든다 (서버가 UDP 를 켠 때만 부른다). 토큰은 로그인 응답으로 클라이언트에 전달된다.
+    // 세션을 shared_ptr 로 만든 뒤에 불러야 한다.
+    void EnableUdp(UdpServer& udp);
+    std::uint64_t udp_token() const { return udpToken_; }  // 0 = UDP 를 쓰지 않는다
+
+    // UDP 서버가 유효한 UdpHello 를 받았다: 보낸 주소를 이 세션의 UDP 주소로 기억한다 (같은 토큰의 새 주소가 오면 바꾼다).
+    void OnUdpHello(const asio::ip::udp::endpoint& from);
+    bool HasUdpEndpoint() const { return udpBound_; }
+
+    // 클라이언트의 UdpReady / UdpFallbackRequest. 활성이면 스냅샷이 UDP 로 가고 아니면 TCP 로 간다.
+    // 주소를 아직 모르면 활성화하지 않고 false 를 돌려준다 (TCP 유지).
+    bool ActivateUdp();
+    void DeactivateUdp();
+    bool udp_active() const { return udpActive_; }
+
+    // WorldSnapshot 을 보낸다. UDP 가 활성이면 데이터그램으로(유실되어도 다시 보내지 않는다), 아니면 TCP 로 보낸다.
+    // 데이터그램 크기 제한(1200바이트)을 넘는 스냅샷은 TCP 로 보낸다.
+    void SendSnapshot(const google::protobuf::MessageLite& snapshot);
+
     std::uint64_t id() const { return id_; }
     bool IsClosed() const { return closed_; }
     PlayerState& player() { return player_; }
@@ -93,6 +114,13 @@ private:
     std::vector<std::uint8_t> payload_;
 
     std::deque<std::vector<std::uint8_t>> writeQueue_;
+
+    // UDP 스냅샷 (서버가 UDP 를 켠 때만 의미가 있다)
+    UdpServer* udp_ = nullptr;
+    std::uint64_t udpToken_ = 0;
+    bool udpBound_ = false;   // UdpHello 로 주소를 알고 있다
+    bool udpActive_ = false;  // UdpReady 를 받아서 스냅샷을 UDP 로 보내는 중
+    asio::ip::udp::endpoint udpEndpoint_;
 };
 
 }  // namespace net

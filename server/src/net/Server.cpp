@@ -7,7 +7,7 @@
 namespace net {
 
 Server::Server(asio::io_context& io, std::uint16_t port, std::chrono::seconds idleTimeout,
-               PacketHandler& handler)
+               PacketHandler& handler, bool enableUdp)
     : io_(io), acceptor_(io), idleTimeout_(idleTimeout), handler_(handler) {
     const asio::ip::tcp::endpoint endpoint(asio::ip::tcp::v4(), port);
     acceptor_.open(endpoint.protocol());
@@ -17,12 +17,14 @@ Server::Server(asio::io_context& io, std::uint16_t port, std::chrono::seconds id
 #endif
     acceptor_.bind(endpoint);
     acceptor_.listen();
+    if (enableUdp) udp_ = std::make_unique<UdpServer>(io, acceptor_.local_endpoint().port());
 }
 
 void Server::Start() {
     Log("listening on port %u (idle timeout %llds)",
         static_cast<unsigned>(acceptor_.local_endpoint().port()),
         static_cast<long long>(idleTimeout_.count()));
+    if (udp_) udp_->Start();
     Accept();
 }
 
@@ -35,6 +37,7 @@ void Server::Stop() {
     snapshot.reserve(sessions_.size());
     for (auto& entry : sessions_) snapshot.push_back(entry.second);
     for (auto& session : snapshot) session->Close("server shutdown");
+    if (udp_) udp_->Stop();
 }
 
 void Server::Accept() {
@@ -49,6 +52,7 @@ void Server::Accept() {
             auto session = std::make_shared<Session>(
                 std::move(socket), id, idleTimeout_, handler_,
                 [this](std::uint64_t closedId) { OnSessionClosed(closedId); });
+            if (udp_) session->EnableUdp(*udp_);
             sessions_.emplace(id, session);
             Log("[session %llu] connected (sessions=%zu)", static_cast<unsigned long long>(id),
                 sessions_.size());
