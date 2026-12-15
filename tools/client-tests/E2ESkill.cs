@@ -27,10 +27,10 @@ public static partial class Program
         public float LastDirX, LastDirZ;
         private readonly Func<double> _clock;
 
-        public CombatPeer(int port, Func<double> clock)
+        public CombatPeer(int port, Func<double> clock, bool udp = false)
         {
             _clock = clock;
-            Net = new Peer(port);
+            Net = new Peer(port, udp);
             Net.Interpolator = Interp;
             Net.Clock = clock;
             Skills = new SkillController((seq, skill, target, view) => Net.Lobby.SendSkillRequest(seq, skill, target, view));
@@ -100,9 +100,9 @@ public static partial class Program
         }
     }
 
-    private static CombatPeer JoinCombat(int port, uint room, string name, Func<double> clock, int expectedPlayers)
+    private static CombatPeer JoinCombat(int port, uint room, string name, Func<double> clock, int expectedPlayers, bool udp = false)
     {
-        var peer = new CombatPeer(port, clock);
+        var peer = new CombatPeer(port, clock, udp);
         Check(PumpUntil(() => peer.Net.Connected, 5, peer.Net), name + " connected");
         peer.Net.Lobby.Login(name + (DateTime.UtcNow.Ticks % 1000000));
         Check(PumpUntil(() => peer.Net.LoginResult.HasValue, 5, peer.Net) && peer.Net.LoginResult == ResultCode.ResultOk, name + " logged in");

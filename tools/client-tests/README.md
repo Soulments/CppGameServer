@@ -25,6 +25,10 @@ dotnet run --project tools/client-tests -c Release -- e2e-udp 7777 7779
 # UDP 를 켠 클라이언트가 UDP 를 끈 서버(네 번째 인자 0)에서도 TCP 로 잘 동작하는지
 ./build/cppgameserver 7780 10 4 0 &
 dotnet run --project tools/client-tests -c Release -- e2e-udp-off 7780
+
+# 스냅샷을 TCP 로 받을 때와 UDP 로 받을 때의 숫자 (보통 tools/measure_transport.py 가 조건마다 서버와 프록시를 띄우고 부른다)
+python3 tools/latency_proxy.py --listen 7781 --target 7777 --delay-ms 50 --jitter-ms 10 --loss-percent 5 --udp &
+dotnet run --project tools/client-tests -c Release -- measure-transport 7781 udp 15
 ```
 
 ## 검증하는 것과 못 하는 것

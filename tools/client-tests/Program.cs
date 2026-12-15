@@ -10,6 +10,7 @@ using CppGameServer.Sync;
 //   unit [vectors]  보간기, 입력 전송, 예측의 단위 테스트 (서버 불필요). vectors 를 주면 서버 이동 계산과의 골든 벡터 검증도 한다
 //   e2e <port>    실행 중인 서버에 클라이언트 2개를 붙여 보간과 입력 전송을 확인
 //   e2e-predict <port>   지연 프록시(tools/latency_proxy.py) 포트에 붙어서 클라이언트 예측을 확인
+//   measure-transport <port> <tcp|udp>   스냅샷을 TCP 로 받을 때와 UDP 로 받을 때를 같은 조건에서 비교하는 숫자 (tools/measure_transport.py)
 //   measure <port>   네트워크 조건(프록시 포트)에서 입력 반응, 예측 보정, 스냅샷 간격, 지연 보상 승인률을 숫자로 출력 (tools/measure.py)
 //   e2e-skill <port>   지연 프록시 포트에 붙어서 스킬 요청, 쿨타임, 이벤트 시점, 지연 보상, 사망 시 예측 정지를 확인
 public static partial class Program
@@ -67,6 +68,12 @@ public static partial class Program
             bool lagOnly = args.Length > 3 && args[3] == "lag-only";
             Run("measure: connection quality and lag compensation", () => RunMeasure(int.Parse(args[1]), margin, lagOnly));
         }
+        else if (mode == "measure-transport" && args.Length > 2)
+        {
+            // measure-transport <port> <tcp|udp> [스냅샷 간격 측정 시간(초, 기본 15)]
+            double seconds = args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 15.0;
+            Run("measure: snapshot delivery over " + args[2], () => RunMeasureTransport(int.Parse(args[1]), args[2] == "udp", seconds));
+        }
         else if (mode == "e2e-udp" && args.Length > 2)
         {
             // e2e-udp <서버 포트> <프록시 포트>: 프록시 포트는 TCP 프록시(tools/latency_proxy.py)가 연다. 같은 번호의 UDP 포트는 이 테스트의 중계기가 연다.
@@ -83,7 +90,7 @@ public static partial class Program
         }
         else
         {
-            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | e2e-udp <serverPort> <proxyPort> | e2e-udp-off <port> | measure <port> [margin] [lag-only]");
+            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | e2e-udp <serverPort> <proxyPort> | e2e-udp-off <port> | measure <port> [margin] [lag-only] | measure-transport <port> <tcp|udp> [seconds]");
             return 2;
         }
 
