@@ -561,6 +561,18 @@ public static partial class Program
             Check(player.X == 7f && player.Z == -2f, "restarted at the new server position: " + player.X + "," + player.Z);
         });
 
+        Run("a snapshot with an absurd tick after a gap cannot stall the client (candidate search is bounded)", () =>
+        {
+            var player = new PredictedPlayer((seq, x, z) => true);
+            player.OnSnapshot(10, 0f, 0f, 0);
+            player.Update(0.0, 1f, 0f);  // 입력 번호 1
+            player.Update(0.1, 1f, 0f);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            player.OnSnapshot(4000000000u, 5f, 5f, 1);
+            player.OnSnapshot(4000000001u, 5f, 5f, 1);
+            Check(watch.ElapsedMilliseconds < 200, "returned quickly: " + watch.ElapsedMilliseconds + " ms");
+        });
+
         Run("teleport (large disagreement) still snaps and converges while snapshots are being lost", () =>
         {
             var world = new SimWorld(0.02, 5) { DownLoss = 0.4 };

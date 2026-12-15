@@ -262,6 +262,8 @@ public static partial class Program
             f.Ack(TestToken);
             for (double t = 0.1; t < 8.0; t += 0.1) f.Transport.Tick(t, false);  // 방 밖: 서버는 스냅샷을 보내지 않는다
             Check(f.Transport.State == UdpTransportState.Waiting && f.CountTcp(PacketProtocol.UdpFallbackRequest) == 0, "no fallback while outside a room");
+            // 8초 동안 2초마다: Start 의 Hello 1개(Ack 는 바로 와서 반복은 없다) 외에 keepalive 가 3개 이상 나가야 한다
+            Check(f.Transport.HellosSent >= 4, "keepalive Hello keeps going while waiting outside a room: " + f.Transport.HellosSent);
             f.Transport.Tick(8.0, true);  // 방에 입장
             f.Transport.Tick(8.9, true);
             Check(f.Transport.State == UdpTransportState.Waiting, "0.9s after joining: still waiting");

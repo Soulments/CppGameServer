@@ -280,6 +280,8 @@ namespace CppGameServer.Sync
                 return;
             }
 
+            // 후보가 아주 많아도(틱이 큰 스냅샷) 반복은 MaxAnchorRange + 1 번으로 제한한다.
+            uint lowest = serverTick - anchorLow > MaxAnchorRange ? serverTick - MaxAnchorRange : anchorLow;
             bool haveBest = false;
             int behind = 0;
             float bestDistance = 0f;
@@ -314,7 +316,7 @@ namespace CppGameServer.Sync
                         }
                     }
                 }
-                if (candidate <= anchorLow) break;
+                if (candidate <= lowest) break;
             }
 
             bool gaveUp = serverTick - anchorLow > MaxAnchorRange;

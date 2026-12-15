@@ -25,7 +25,7 @@ namespace CppGameServer.Network
     ///  3. 전환 뒤 SilenceSeconds(1초) 동안 UDP 스냅샷이 오지 않으면 TCP 로 UdpFallbackRequest 를 보내 돌아간다.
     ///     방 밖에서는 서버가 스냅샷을 보내지 않으므로, 방에 있는 동안(inRoom)만 센다 (방에 들어간 시각, UdpReady 를 보낸 시각,
     ///     마지막 UDP 스냅샷을 받은 시각 중 가장 늦은 때부터).
-    ///  4. Active 동안 KeepAliveSeconds 마다 UdpHello 를 다시 보낸다. 클라이언트가 보내는 것이 없으면 공유기(NAT)가 UDP 매핑을
+    ///  4. UdpReady 를 보낸 뒤(Waiting, Active) KeepAliveSeconds 마다 UdpHello 를 다시 보낸다. 방에 들어가기 전에도 보내서 매핑이 만료되지 않게 한다. 클라이언트가 보내는 것이 없으면 공유기(NAT)가 UDP 매핑을
     ///     지울 수 있고, 주소가 바뀐 경우 서버가 새 주소를 알게 된다 (서버는 같은 토큰의 Hello 로 주소를 갱신한다).
     ///
     /// UDP 는 믿을 수 없는 전송이라서 형식이 틀리거나 모르는 종류의 데이터그램은 연결을 끊지 않고 버린다 (TCP 의 프로토콜 위반 정책과 다르다).
@@ -116,7 +116,7 @@ namespace CppGameServer.Network
                 case UdpTransportState.Waiting:
                 case UdpTransportState.Active:
                     CheckSilence(now, inRoom);
-                    if (State == UdpTransportState.Active && now >= _nextKeepAliveAt)
+                    if (now >= _nextKeepAliveAt)
                     {
                         SendHello(now);
                         _nextKeepAliveAt = now + KeepAliveSeconds;
@@ -176,6 +176,7 @@ namespace CppGameServer.Network
             if (!_sendTcp(PacketProtocol.UdpReady, new byte[0])) return;
             State = UdpTransportState.Waiting;
             _readyAt = now;
+            _nextKeepAliveAt = now + KeepAliveSeconds;
             HandshakeSeconds = now - _startedAt;
         }
 
