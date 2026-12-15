@@ -101,7 +101,12 @@ void UdpServer::Receive() {
             // 보낸 쪽이 사라져서 생기는 오류가 대부분이다 (Windows 는 닫힌 포트로 보낸 데이터그램의 ICMP "포트 닿지 않음"을
             // 다음 수신 오류로 알려 준다). 이 오류들은 한 번뿐이라 무시하고 계속 받는다.
             ++stats_.receiveErrors;
-            if (++consecutiveErrors_ >= kMaxConsecutiveReceiveErrors) {
+            // 보낸 쪽이 사라져서 생기는 오류는 세지 않는다: 닫힌 클라이언트 포트로 스냅샷을 보낼 때마다 하나씩 생기는데,
+            // 성공한 수신이 없는 한산한 서버에서는 이것만으로 한도에 닿아 새 클라이언트의 Hello 까지 영원히 못 받게 된다.
+            // 이 오류는 한 번에 한 데이터그램에만 해당하므로 계속 받아도 무한 반복하지 않는다.
+            const bool peerGone = ec == asio::error::connection_reset || ec == asio::error::connection_refused ||
+                                  ec == asio::error::network_reset || ec == asio::error::connection_aborted;
+            if (!peerGone && ++consecutiveErrors_ >= kMaxConsecutiveReceiveErrors) {
                 Log("udp receive stopped after %d consecutive errors (last: %s)", consecutiveErrors_, ec.message().c_str());
                 return;
             }
