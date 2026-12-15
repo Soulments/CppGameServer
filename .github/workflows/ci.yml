@@ -127,6 +127,9 @@ jobs:
           wait $SERVER
           exit $STATUS
 
+      - name: TCP versus UDP snapshot measurement tool (one short condition, to keep the tool working)
+        run: python3 tools/measure_transport.py --server build/cppgameserver --method sim --only rtt100-loss2 --reps 1 --seconds 5
+
   windows:
     runs-on: windows-latest
     steps:
