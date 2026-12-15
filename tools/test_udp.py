@@ -436,6 +436,59 @@ def test_ready_without_hello_is_ignored(port):
         a.close()
 
 
+def other_ip_socket():
+    """같은 컴퓨터의 다른 IP(127.0.0.2)에서 보내는 소켓. 출발지 IP 가 TCP 상대와 다른 Hello 를 흉내 낸다. 쓸 수 없으면 None."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.bind(("127.0.0.2", 0))
+    except OSError:
+        s.close()
+        return None
+    return s
+
+
+def test_hello_from_another_ip_is_ignored(port):
+    # 토큰은 UDP Hello 로 평문 전송된다. 로그인한 클라이언트가 출발지를 남의 주소로 위조한 Hello 와 UdpReady 만으로 스냅샷 스트림을
+    # 피해자에게 돌리지 못하도록, 출발지 IP 가 TCP 상대 IP 와 다른 Hello 는 응답도 기억도 하지 않는다 (포트는 달라도 된다).
+    spoof = other_ip_socket()
+    if spoof is None:
+        print("SKIP  test_hello_from_another_ip_is_ignored: cannot bind 127.0.0.2 on this machine")
+        return
+    a = Client(port)
+    try:
+        a.join(new_room())
+        # 1) 처음부터 다른 IP 에서 온 Hello: 응답 없음. UdpReady 를 보내도 주소를 모르므로 TCP 유지
+        assert udp_handshake_from(spoof, port, a.token) is None, "got an ack for a hello from another ip"
+        a.ready()
+        a.pump(0.8)
+        assert len(a.ticks("tcp")) >= 10 and not a.ticks("udp"), "snapshots must stay on tcp"
+        assert not (udp_recv(spoof, 0.1)), "nothing may reach the other ip"
+
+        # 2) 정상 Hello 로 UDP 로 전환한 뒤에, 다른 IP 의 Hello 가 와도 스트림은 그대로
+        a.clear()
+        assert a.hello()
+        a.ready()
+        a.pump(0.6)
+        assert len(a.ticks("udp")) >= 8
+        for _ in range(5):
+            spoof.sendto(udp_hello(a.token), ("127.0.0.1", port))
+            a.pump(0.1)
+        a.clear()
+        a.pump(0.6)
+        assert len(a.ticks("udp")) >= 8 and not a.ticks("tcp"), "the stream must stay on the real address"
+        assert udp_recv(spoof, 0.2) is None, "nothing may reach the other ip"
+    finally:
+        spoof.close()
+        a.close()
+
+
+def udp_handshake_from(sock, port, token, timeout=0.4):
+    """sock 에서 UdpHello 를 보내고 UdpHelloAck 가 오면 토큰을, 없으면 None 을 돌려준다."""
+    sock.sendto(udp_hello(token), ("127.0.0.1", port))
+    packet = udp_recv(sock, timeout)
+    return None if packet is None else get_varint(decode_message(packet[1]), 1)
+
+
 def test_fallback_to_tcp_and_back(port):
     a = Client(port)
     try:
@@ -652,6 +705,7 @@ def main():
         test_ready_without_hello_is_ignored,
         test_fallback_to_tcp_and_back,
         test_hello_from_a_new_address_moves_the_stream,
+        test_hello_from_another_ip_is_ignored,
         test_closed_udp_socket_does_not_disturb_the_server,
         test_events_and_roster_changes_stay_on_tcp,
         test_rooms_are_isolated_over_udp,

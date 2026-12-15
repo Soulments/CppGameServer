@@ -26,6 +26,10 @@ Session::Session(asio::ip::tcp::socket socket, std::uint64_t id,
     std::error_code ec;
     const auto endpoint = socket_.remote_endpoint(ec);
     peer_ = ec ? "unknown" : endpoint.address().to_string() + ":" + std::to_string(endpoint.port());
+    if (!ec) {
+        tcpPeerAddress_ = endpoint.address();
+        tcpPeerKnown_ = true;
+    }
 }
 
 void Session::Start() {
@@ -118,14 +122,23 @@ void Session::EnableUdp(UdpServer& udp) {
     udpToken_ = udp.RegisterSession(shared_from_this());
 }
 
-void Session::OnUdpHello(const asio::ip::udp::endpoint& from) {
-    if (closed_) return;
+bool Session::OnUdpHello(const asio::ip::udp::endpoint& from) {
+    if (closed_) return false;
+    // 토큰을 아는 쪽이어도 TCP 로 접속한 IP 가 아닌 곳에서 온 Hello 는 따르지 않는다. 토큰은 UDP Hello 로 평문 전송되고,
+    // 로그인한 클라이언트가 출발지를 피해자 주소로 위조한 Hello 와 UdpReady 만으로 스냅샷을 피해자에게 보내게 할 수 있기 때문이다.
+    if (!tcpPeerKnown_ || from.address() != tcpPeerAddress_) return false;
+
     if (!udpBound_ || udpEndpoint_ != from) {
-        Log("[session %llu] udp hello from %s:%u%s", static_cast<unsigned long long>(id_), from.address().to_string().c_str(),
-            static_cast<unsigned>(from.port()), udpBound_ ? " (address changed)" : "");
+        const auto now = std::chrono::steady_clock::now();
+        if (!udpBound_ || now - lastUdpLog_ >= std::chrono::seconds(1)) {
+            lastUdpLog_ = now;
+            Log("[session %llu] udp hello from %s:%u%s", static_cast<unsigned long long>(id_), from.address().to_string().c_str(),
+                static_cast<unsigned>(from.port()), udpBound_ ? " (address changed)" : "");
+        }
     }
     udpEndpoint_ = from;
     udpBound_ = true;
+    return true;
 }
 
 bool Session::ActivateUdp() {

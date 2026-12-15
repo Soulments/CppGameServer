@@ -71,7 +71,9 @@ public:
     std::uint64_t udp_token() const { return udpToken_; }  // 0 = UDP 를 쓰지 않는다
 
     // UDP 서버가 유효한 UdpHello 를 받았다: 보낸 주소를 이 세션의 UDP 주소로 기억한다 (같은 토큰의 새 주소가 오면 바꾼다).
-    void OnUdpHello(const asio::ip::udp::endpoint& from);
+    // 보낸 주소의 IP 가 이 세션의 TCP 상대 IP 와 다르면 받아들이지 않고 false 를 돌려준다 (포트는 달라도 된다: NAT 가 포트를 바꾼다).
+    // 출발지를 위조한 Hello 로 스냅샷 스트림을 남의 주소로 돌리지 못하게 하는 검사다.
+    bool OnUdpHello(const asio::ip::udp::endpoint& from);
     bool HasUdpEndpoint() const { return udpBound_; }
 
     // 클라이언트의 UdpReady / UdpFallbackRequest. 활성이면 스냅샷이 UDP 로 가고 아니면 TCP 로 간다.
@@ -106,6 +108,9 @@ private:
     PacketHandler& handler_;
     CloseCallback onClose_;
     std::string peer_;
+    asio::ip::address tcpPeerAddress_;  // TCP 상대의 IP (UDP Hello 의 출발지 검사용)
+    bool tcpPeerKnown_ = false;
+    std::chrono::steady_clock::time_point lastUdpLog_{};  // 주소가 바뀐 Hello 의 로그를 초당 한 번으로 제한한다
     bool closed_ = false;
     PlayerState player_;
 

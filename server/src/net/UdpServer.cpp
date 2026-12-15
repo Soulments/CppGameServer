@@ -43,9 +43,10 @@ void UdpServer::Stop() {
     std::error_code ec;
     socket_.close(ec);
     sessions_.clear();
-    Log("udp stats: received %llu, invalid %llu, unknown token %llu, hello %llu, sent %llu, send dropped %llu, receive errors %llu",
+    Log("udp stats: received %llu, invalid %llu, unknown token %llu, wrong address %llu, hello %llu, sent %llu, send dropped %llu, receive errors %llu",
         static_cast<unsigned long long>(stats_.received), static_cast<unsigned long long>(stats_.invalid),
-        static_cast<unsigned long long>(stats_.unknownToken), static_cast<unsigned long long>(stats_.hellos),
+        static_cast<unsigned long long>(stats_.unknownToken), static_cast<unsigned long long>(stats_.wrongAddress),
+        static_cast<unsigned long long>(stats_.hellos),
         static_cast<unsigned long long>(stats_.sent), static_cast<unsigned long long>(stats_.sendDropped),
         static_cast<unsigned long long>(stats_.receiveErrors));
 }
@@ -134,7 +135,10 @@ void UdpServer::OnDatagram(const asio::ip::udp::endpoint& from, const std::uint8
         return;
     }
 
-    session->OnUdpHello(from);
+    if (!session->OnUdpHello(from)) {
+        ++stats_.wrongAddress;  // 응답하지 않는다: 위조된 출발지로 Ack 를 보내지 않는다
+        return;
+    }
 
     cppgs::UdpHelloAck ack;
     ack.set_token(hello.token());

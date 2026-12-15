@@ -40,6 +40,7 @@ public:
         std::uint64_t received = 0;       // 받은 데이터그램 수
         std::uint64_t invalid = 0;        // 형식이 틀려서 버린 수 (크기, 헤더, 타입, protobuf)
         std::uint64_t unknownToken = 0;   // 모르는 토큰이라 버린 수
+        std::uint64_t wrongAddress = 0;   // 토큰은 맞지만 출발지 IP 가 세션의 TCP 상대 IP 와 달라서 버린 수
         std::uint64_t hellos = 0;         // 응답한 UdpHello 수
         std::uint64_t sent = 0;           // 보낸 데이터그램 수
         std::uint64_t sendDropped = 0;    // 송신 버퍼가 가득 차서 버린 수

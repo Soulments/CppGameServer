@@ -649,7 +649,7 @@ namespace CppGameServer.Protocol {
     private ulong udpToken_;
     /// <summary>
     /// UDP 스냅샷 연결용 임의 64비트 토큰. result 가 RESULT_OK 이고 서버가 UDP 를 켜 둔 때만 0 이 아니다.
-    /// 0(필드 없음)이면 이 서버는 UDP 를 쓰지 않으니 TCP 만 쓴다. 토큰은 이 TCP 연결로만 전달하고 UDP Hello 로 세션과 주소를 잇는다.
+    /// 0(필드 없음)이면 이 서버는 UDP 를 쓰지 않으니 TCP 만 쓴다. 토큰은 이 TCP 로그인 응답으로 발급하고, UDP Hello 로 세션과 주소를 잇는다.
     /// </summary>
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -4110,7 +4110,7 @@ namespace CppGameServer.Protocol {
   /// <summary>
   /// type 16, 클라이언트 -> 서버 (UDP 데이터그램). LoginResponse.udp_token 을 담아 반복 전송한다.
   /// 서버는 토큰으로 세션을 찾아 보낸 주소를 그 세션의 UDP 주소로 기억하고 UdpHelloAck 로 응답한다.
-  /// 모르는 토큰이거나 형식이 틀린 데이터그램에는 아무 응답도 하지 않는다.
+  /// 모르는 토큰이거나 형식이 틀린 데이터그램, 출발지 IP 가 그 세션의 TCP 상대 IP 와 다른 데이터그램에는 아무 응답도 하지 않는다.
   /// </summary>
   public sealed partial class UdpHello : pb::IMessage<UdpHello>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
