@@ -14,8 +14,9 @@
        다만 지연은 그 뒤(프록시)에 붙으므로 손실 구간의 왕복이 거의 0이다. 재전송이 실제 100ms 경로보다 빨리 일어나서 TCP 에 유리하다.
        실제 네트워크는 두 방법의 사이에 있다고 보면 된다. CI 에서는 돌지 않는다 (root 와 nft 가 필요하다).
 
-조건: 이름, 편도 지연(ms), 지터(ms), 방향별 손실(%). 조건×전송(tcp, udp)마다 서버를 새로 띄우고 --reps 번 잰다.
-TCP 서버는 UDP 를 끈 서버(같은 빌드, udp 인자 0), UDP 서버는 켠 서버다. 결과는 반복 사이의 중앙값이고 (최댓값 계열은 최댓값) 한 번이 약 35초 걸린다.
+조건: 이름, 편도 지연(ms), 지터(ms), 방향별 손실(%). 조건×전송(tcp, udp)마다 --reps 번 재고, 반복마다 서버를 새로 띄운다.
+TCP 서버는 UDP 를 끈 서버(같은 빌드, udp 인자 0), UDP 서버는 켠 서버다. 결과는 반복 사이의 중앙값이고 (최댓값 계열은 최댓값) 한 번이 약 30초 걸린다.
+UDP 쪽은 UDP 가 끝까지 Active 였고 TCP 로 스냅샷이 오지 않은 실행만 쓴다 (아닌 실행은 제외하고 이유를 출력한다).
 """
 
 import argparse
@@ -23,6 +24,7 @@ import atexit
 import os
 import re
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -75,15 +77,28 @@ def nft_clear():
     subprocess.run(["nft", "delete", "table", "inet", NFT_TABLE], capture_output=True)
 
 
+def stop_proxy(proxy):
+    """프록시를 SIGTERM 으로 끝내고(정리하면서 UDP 통계를 출력한다), 통계가 있으면 보여 준다. 안 끝나면 죽인다."""
+    try:
+        proxy.terminate()
+        output, _ = proxy.communicate(timeout=5)
+        for line in output.splitlines():
+            if line.startswith("UDP relay:"):
+                print(f"    {line}", file=sys.stderr, flush=True)
+    except subprocess.TimeoutExpired:
+        proxy.kill()
+        proxy.wait()
+
+
 def run_once(server_path, transport, delay, jitter, loss, method, seed, snapshot_seconds):
     """한 번 잰다. 돌려주는 값: (MEASURE 값 dict, 실패한 검사 목록)."""
     port = free_port()
     server = ServerProcess(server_path, port, 60, extra_args=(4, 1 if transport == "udp" else 0))
-    server.wait_ready()
     proxy = None
     target = port
     nft_on = False
     try:
+        server.wait_ready()
         if delay > 0 or loss > 0:
             proxy_port = free_port()
             args = [sys.executable, PROXY, "--listen", str(proxy_port), "--target", str(port), "--delay-ms", str(delay),
@@ -105,8 +120,7 @@ def run_once(server_path, transport, delay, jitter, loss, method, seed, snapshot
             print(f"    nft dropped packets: {nft_dropped()}", file=sys.stderr, flush=True)
             nft_clear()
         if proxy:
-            proxy.kill()
-            proxy.wait()
+            stop_proxy(proxy)
         server.stop()
     values = {}
     for line in result.stdout.splitlines():
@@ -183,6 +197,8 @@ def main():
         nft_clear()
         atexit.register(nft_clear)
     selected = set(args.only.split(",")) if args.only else None
+    # SIGTERM 으로 끝나도 finally 와 atexit(nft 규칙 삭제, 서버·프록시 정리)이 돌게 한다
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
 
     out = []
     any_failed = False
@@ -201,11 +217,20 @@ def main():
                 started = time.time()
                 for rep in range(args.reps):
                     values, failures = run_once(args.server, transport, delay, jitter, loss, method, rep + 1, args.seconds)
-                    udp_down = transport == "udp" and values.get("udp_active") == "0"
-                    if failures or not values or udp_down:
+                    reason = None
+                    if failures:
+                        reason = failures[:2]
+                    elif not values:
+                        reason = "no output"
+                    elif transport == "udp" and values.get("udp_active") != "1":
+                        reason = "udp never became active"
+                    elif transport == "udp" and values.get("udp_active_at_end") != "1":
+                        reason = "udp fell back to tcp during the measurement"
+                    elif transport == "udp" and float(values.get("snapshots_from_tcp", "0")) > 0:
+                        reason = "snapshots arrived over tcp during the udp measurement"
+                    if reason:
                         failed += 1
-                        print(f"  [{method} {name} {transport} rep {rep + 1}] excluded: {failures[:2] or ('udp not active' if udp_down else 'no output')}",
-                              file=sys.stderr, flush=True)
+                        print(f"  [{method} {name} {transport} rep {rep + 1}] excluded: {reason}", file=sys.stderr, flush=True)
                         continue
                     runs.append(values)
                 any_failed |= failed > 0
