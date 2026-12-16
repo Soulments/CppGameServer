@@ -127,7 +127,7 @@ Unity 프로젝트 파일(`ProjectSettings/`, `Packages/`)은 아직 없습니�
 dotnet build tools/client-tests -c Release
 python3 tools/measure.py --server build/cppgameserver [--only direct,rtt100]     # 조건별 클라이언트 측정 (조건당 1분 안팎)
 python3 tools/measure_load.py --server build/cppgameserver --clients 8,40,100,200   # 동시 접속자 수에 따른 틱 처리 시간과 CPU
-python3 tools/measure_transport.py --server build/cppgameserver --method sim          # 스냅샷을 TCP로 받을 때와 UDP로 받을 때를 같은 조건에서 비교 (조건·전송마다 약 2분)
+python3 tools/measure_transport.py --server build/cppgameserver --method sim          # 스냅샷을 TCP로 받을 때와 UDP로 받을 때를 같은 조건에서 비교 (조건·전송마다 약 1.5분: 3회 반복)
 sudo python3 tools/measure_transport.py --server build/cppgameserver --method nft     # 같은 비교를 nftables 실제 패킷 폐기로 (리눅스, root)
 ```
 
