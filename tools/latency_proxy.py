@@ -23,6 +23,7 @@
 import argparse
 import asyncio
 import random
+import signal
 import time
 
 
@@ -101,14 +102,15 @@ async def handle(client_reader, client_writer, target_host, target_port, delay, 
 class UdpRelay(asyncio.DatagramProtocol):
     """클라이언트가 보는 UDP 포트. 클라이언트 주소마다 서버로 가는 소켓(Upstream)을 하나씩 만든다."""
 
-    IDLE_SECONDS = 60.0
+    IDLE_SECONDS = 60.0  # 이 시간 동안 양방향 모두 데이터가 없는 클라이언트의 중계를 닫는다
 
-    def __init__(self, target, delay, jitter, loss, seed):
+    def __init__(self, target, delay, jitter, loss, seed, idle_seconds=IDLE_SECONDS):
         self.target = target
+        self.idle_seconds = idle_seconds
         self.delay, self.jitter, self.loss = delay, jitter, loss
         self.rng = random.Random(seed)
         self.transport = None
-        self.upstreams = {}  # 클라이언트 주소 -> (Upstream 프로토콜, 마지막 사용 시각)
+        self.upstreams = {}  # 클라이언트 주소 -> [Upstream 프로토콜, 마지막 활동 시각 (어느 방향이든)]
         self.stats = {"up": 0, "up_lost": 0, "down": 0, "down_lost": 0}
 
     def connection_made(self, transport):
@@ -133,12 +135,20 @@ class UdpRelay(asyncio.DatagramProtocol):
         self.schedule(lambda: upstream.send(data), "up")
 
     def forward_to_client(self, data, addr):
+        entry = self.upstreams.get(addr)
+        if entry is not None:
+            entry[1] = time.monotonic()  # 받기만 하는 클라이언트도 활동 중으로 본다
         self.schedule(lambda: self.transport.sendto(data, addr), "down")
 
     def sweep(self):
         now = time.monotonic()
-        for addr in [a for a, (_, last) in self.upstreams.items() if now - last > self.IDLE_SECONDS]:
+        for addr in [a for a, (_, last) in self.upstreams.items() if now - last > self.idle_seconds]:
             self.upstreams.pop(addr)[0].close()
+
+    def summary(self):
+        s = self.stats
+        return (f"UDP relay: client->server {s['up']} datagrams ({s['up_lost']} dropped), "
+                f"server->client {s['down']} datagrams ({s['down_lost']} dropped)")
 
     def close(self):
         for upstream, _ in self.upstreams.values():
@@ -158,7 +168,12 @@ class Upstream(asyncio.DatagramProtocol):
 
     async def open(self, target):
         loop = asyncio.get_running_loop()
-        self.transport, _ = await loop.create_datagram_endpoint(lambda: self, remote_addr=target)
+        try:
+            self.transport, _ = await loop.create_datagram_endpoint(lambda: self, remote_addr=target)
+        except OSError as e:
+            print(f"cannot open a UDP socket to {target[0]}:{target[1]}: {e}", flush=True)
+            self.relay.upstreams.pop(self.client_addr, None)
+            return
         for data in self.pending:
             self.transport.sendto(data)
         self.pending.clear()
@@ -191,6 +206,7 @@ async def main():
     parser.add_argument("--rto-ms", type=float, default=200.0, help="손실 시 추가 지연 (TCP 재전송 대기)")
     parser.add_argument("--udp", action="store_true", help="같은 번호의 UDP 포트도 열어 서버의 UDP 포트(--target 과 같은 번호)로 중계한다")
     parser.add_argument("--udp-loss-percent", type=float, default=None, help="UDP 데이터그램을 실제로 버릴 확률 (%%). 기본값은 --loss-percent")
+    parser.add_argument("--udp-idle-seconds", type=float, default=UdpRelay.IDLE_SECONDS, help="양방향 모두 이 시간 동안 데이터가 없는 UDP 클라이언트의 중계를 닫는다")
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args()
 
@@ -205,22 +221,31 @@ async def main():
         udp_loss = (args.loss_percent if args.udp_loss_percent is None else args.udp_loss_percent) / 100.0
         loop = asyncio.get_running_loop()
         _, relay = await loop.create_datagram_endpoint(
-            lambda: UdpRelay((args.target_host, args.target), delay, jitter, udp_loss, args.seed + 1000),
+            lambda: UdpRelay((args.target_host, args.target), delay, jitter, udp_loss, args.seed + 1000, args.udp_idle_seconds),
             local_addr=("127.0.0.1", args.listen))
     print(f"latency proxy 127.0.0.1:{args.listen} -> {args.target_host}:{args.target}, "
           f"one-way delay {args.delay_ms:g}ms + 0~{args.jitter_ms:g}ms jitter"
           + (f", simulated loss {args.loss_percent:g}% (+{args.rto_ms:g}ms retransmission wait)" if args.loss_percent > 0 else "")
           + (f", UDP relay on the same port (datagram loss {udp_loss * 100:g}%)" if relay else ""), flush=True)
-    async with server:
-        if relay is None:
-            await server.serve_forever()
-        else:
-            try:
-                while True:
-                    await asyncio.sleep(10)
-                    relay.sweep()
-            finally:
-                relay.close()
+    # SIGTERM 으로 끝낼 때도 정리하고 UDP 통계를 출력한다 (Windows 는 시그널 핸들러를 못 달아서 건너뛴다)
+    stop = asyncio.Event()
+    try:
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop.set)
+    except (NotImplementedError, ValueError, AttributeError):
+        pass
+    sweep_every = max(0.05, min(10.0, args.udp_idle_seconds / 2.0))
+    try:
+        async with server:
+            while not stop.is_set():
+                try:
+                    await asyncio.wait_for(stop.wait(), timeout=sweep_every)
+                except asyncio.TimeoutError:
+                    if relay is not None:
+                        relay.sweep()
+    finally:
+        if relay is not None:
+            print(relay.summary(), flush=True)
+            relay.close()
 
 
 if __name__ == "__main__":
