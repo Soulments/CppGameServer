@@ -49,8 +49,12 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | 11 | SkillRequest | C → S | `SkillRequest` |
 | 12 | SkillResult | S → 요청한 C | `SkillResult` |
 | 13 | SkillEvent | S → 같은 방의 모든 C (시전자 포함) | `SkillEvent` |
+| 14 | UdpReady | C → S (TCP) | `UdpReady` (내용 없음). 11장 |
+| 15 | UdpFallbackRequest | C → S (TCP) | `UdpFallbackRequest` (내용 없음). 11장 |
+| 16 | UdpHello | C → S (**UDP 데이터그램**) | `UdpHello`. 11장 |
+| 17 | UdpHelloAck | S → C (**UDP 데이터그램**) | `UdpHelloAck`. 11장 |
 
-`type` 값은 서버의 `server/src/net/Packet.h`와 클라이언트의 `PacketProtocol.cs`에 같은 값으로 정의되어 있습니다.
+`type` 값은 서버의 `server/src/net/Packet.h`와 클라이언트의 `PacketProtocol.cs`에 같은 값으로 정의되어 있습니다. 16, 17은 UDP 데이터그램으로만 오가고, 나머지는 모두 TCP입니다 (`WorldSnapshot`(10)만 11장의 조건이 맞으면 UDP로도 옵니다).
 
 ## 3. 메시지
 
@@ -58,7 +62,7 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | --- | --- | --- |
 | `PlayerInfo` | `uint64 player_id = 1`, `string nickname = 2` | 플레이어 정보 |
 | `LoginRequest` | `string nickname = 1` | 로그인 요청 |
-| `LoginResponse` | `ResultCode result = 1`, `PlayerInfo player = 2` | `player`는 `RESULT_OK`일 때만 채워짐 |
+| `LoginResponse` | `ResultCode result = 1`, `PlayerInfo player = 2`, `uint64 udp_token = 3` | `player`는 `RESULT_OK`일 때만 채워짐. `udp_token`은 `RESULT_OK`이고 서버가 UDP를 켠 때만 0이 아님 (11장) |
 | `JoinRoomRequest` | `uint32 room_id = 1` | 입장할 방 번호 |
 | `JoinRoomResponse` | `ResultCode result = 1`, `uint32 room_id = 2`, `repeated PlayerInfo players = 3` | 성공 시 **본인을 포함한** 방 전체 인원 (입장 순서) |
 | `PlayerJoined` | `PlayerInfo player = 1` | 같은 방에 새로 들어온 플레이어 |
@@ -70,6 +74,8 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | `SkillResult` | `uint32 request_seq = 1`, `SkillResultCode result = 2`, `uint32 skill_id = 3`, `uint32 ready_tick = 4`, `uint32 used_view_tick = 5`, `uint32 tick = 6` | 요청한 쪽에만 보내는 결과 |
 | `SkillHit` | `uint64 target_id = 1`, `uint32 damage = 2`, `uint32 hp_after = 3` | 맞은 대상 1명 |
 | `SkillEvent` | `uint32 tick = 1`, `uint64 caster_id = 2`, `uint32 skill_id = 3`, `repeated SkillHit hits = 4` | 성공한 시전을 방 전체에 알림 |
+| `UdpReady`, `UdpFallbackRequest` | (필드 없음) | TCP로 보내는 전환·복귀 요청 (11장) |
+| `UdpHello`, `UdpHelloAck` | `uint64 token = 1` | UDP로 주고받는 연결 확인 (11장) |
 
 ### ResultCode (로그인, 방 입장)
 
@@ -257,10 +263,10 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 ## 9. 서버 실행 옵션
 
 ```
-cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15]
+cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15] [udp 0|1]
 ```
 
-기본값은 포트 7777, 유휴 타임아웃 10초, 지연 보상 되감기 상한 4틱(200ms)입니다. `maxRewindTicks`는 8장의 지연 보상 상한이고 0이면 지연 보상을 끕니다 (측정과 비교용: `tools/measure.py`). 서버를 시작할 때만 정하고 클라이언트가 바꿀 수 없습니다.
+기본값은 포트 7777, 유휴 타임아웃 10초, 지연 보상 되감기 상한 4틱(200ms), UDP 켬(1)입니다. `maxRewindTicks`는 8장의 지연 보상 상한이고 0이면 지연 보상을 끕니다 (측정과 비교용: `tools/measure.py`). `udp`가 0이면 UDP 포트를 열지 않고 `udp_token`을 주지 않아서 스냅샷이 항상 TCP로 갑니다 (같은 빌드로 TCP와 UDP를 비교하는 용도). 서버를 시작할 때만 정하고 클라이언트가 바꿀 수 없습니다. UDP를 켠 상태에서 같은 번호의 UDP 포트를 이미 다른 프로그램이 쓰고 있으면 서버가 시작하지 못합니다.
 
 ## 10. 검증
 
@@ -270,4 +276,81 @@ cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15]
 - `tools/test_m4.py`: 스킬 검증(쿨타임, 사거리 경계, 대상, 범위 피해자), **조작된 요청 거부**(없는 스킬, 없는·다른 방·죽은·본인 대상, 재전송한 요청 번호, 방 입장 전 시전, 사망 중 시전, 잘못된 protobuf, 폭주), HP·사망·부활, 이벤트 전달 범위
 - `tools/client-tests` (`unit`, `e2e-skill`): 클라이언트의 스킬 요청·쿨타임 모델·이벤트 시점·`view_tick`·사망 시 예측 정지 (README 참고)
 - `tools/test_m4_lag.py`: 지연 보상. 같은 상황(대상이 사거리 밖으로 막 달아남)에서 **보상이 없으면 거부되고 있으면 승인**되는 비교(근접, 원거리, 범위 스킬), 위조한 오래된 틱이 상한(4틱)으로 잘림, 미래·거대한 틱이 현재로 잘림, 시전자는 되감지 않음, 대상 검증 이전 단계는 `view_tick`과 무관
-- `server/tests/simulation_test.cpp`, `server/tests/combat_test.cpp`, `server/tests/lagcomp_test.cpp`: 이동 계산, 전투 규칙(쿨타임·사거리·반경 경계, 검증 순서), 위치 기록과 틱 보정(상한 경계, 링 버퍼 덮어쓰기)의 단위 테스트 (`ctest`)
+- `tools/test_udp.py`: UDP 스냅샷의 서버 쪽. 토큰 발급과 고유성, Hello 응답, **잘못된 데이터그램 23종과 모르는 토큰에 무응답**(1200/1201바이트 경계 포함), 전환 순간 틱이 중복·누락 없이 이어짐, 폴백과 재전환, 주소 변경, 닫힌 UDP 포트, 이벤트(`PlayerJoined/Left`, `SkillResult/Event`)는 TCP 유지, 방 격리, UDP를 끈 서버
+- `server/tests/simulation_test.cpp`, `server/tests/combat_test.cpp`, `server/tests/lagcomp_test.cpp`, `server/tests/datagram_test.cpp`: 이동 계산, 전투 규칙(쿨타임·사거리·반경 경계, 검증 순서), 위치 기록과 틱 보정(상한 경계, 링 버퍼 덮어쓰기), 데이터그램 형식 검사의 단위 테스트 (`ctest`)
+
+## 11. UDP 스냅샷
+
+`WorldSnapshot`(매 틱, 방 전원)만 UDP로 보내고 나머지는 모두 TCP입니다. 매 틱 방 전체 상태를 보내는 구조라서 한 스냅샷이 사라져도 다음 틱의 것이 같은 정보를 대신합니다. 선택한 이유와 측정은 [decisions.md](decisions.md) 7.6에 있습니다. 이 장은 서버 쪽 규칙과 클라이언트 쪽 규칙입니다.
+
+### 데이터그램
+
+- 형식은 1장과 같은 `[payloadSize u16][type u16][payload]`이고, **데이터그램 하나에 패킷 하나**, 헤더를 포함해 **1200바이트 이하**입니다 (IP 단편화로 조각 하나가 사라져 전체가 사라지는 일을 피함). 4명 방의 스냅샷은 100바이트 안팎입니다.
+- TCP와 달리 이어 붙은 패킷이 없어서 `payloadSize`는 데이터그램의 남은 바이트 수와 **정확히 같아야** 합니다.
+- UDP 포트는 TCP와 **같은 번호**입니다.
+- 서버가 UDP로 받는 패킷은 `UdpHello`(16)뿐입니다.
+
+### 연결 순서
+
+```
+클라이언트                                  서버
+  LoginRequest ─(TCP)─────────────────────▶
+  ◀─────────── LoginResponse{udp_token}(TCP)       토큰: 임의 64비트, 세션마다 다름, 로그인 응답(TCP)으로 전달
+  UdpHello{token} ─(UDP, 응답이 올 때까지 반복)─▶   토큰으로 세션을 찾아 보낸 주소를 그 세션의 UDP 주소로 기억
+  ◀────────────────── UdpHelloAck{token}(UDP)
+  UdpReady ─(TCP)─────────────────────────▶   이 틱부터 이 세션의 WorldSnapshot 을 UDP 로 보냄
+  ◀═══ WorldSnapshot (UDP, 틱마다) ═══         그 밖의 모든 패킷은 계속 TCP
+```
+
+- `udp_token`이 0(필드 없음)이면 서버가 UDP를 쓰지 않는 것이니 TCP만 씁니다.
+- 서버는 `UdpReady`를 받기 전까지, 또는 그 세션의 UDP 주소를 모르면(`UdpHello`를 받은 적이 없음) 스냅샷을 계속 TCP로 보냅니다. `UdpReady`는 방에 입장하기 전에 보내도 되고, 그러면 방의 첫 스냅샷부터 UDP로 옵니다.
+- 같은 토큰의 `UdpHello`가 다른 주소에서 오면 그 주소로 바꿉니다 (NAT가 포트를 바꾼 클라이언트). 단 **출발지 IP가 그 세션의 TCP 상대 IP와 같아야** 합니다 (포트는 달라도 됨). 다르면 응답도 기억도 하지 않습니다.
+- 이 검사가 필요한 이유: 토큰은 `UdpHello`로 평문 전송되므로 "토큰을 안다"는 것만으로는 주인이라는 증거가 되지 못합니다. 검사가 없으면 로그인한 클라이언트가 출발지를 피해자 주소로 위조한 Hello 한 번과 `UdpReady`만으로 그 세션의 스냅샷(초당 20개)을 피해자에게 보내게 할 수 있습니다. 검사하면 스냅샷은 자기 TCP 연결과 같은 IP로만 갑니다. 같은 IP가 아닌 경로로 UDP만 바뀌는 네트워크에서는 UDP가 붙지 않고 TCP를 유지합니다.
+- 토큰은 세션이 닫히면 사라집니다.
+
+### 서버 쪽 규칙
+
+| 상황 | 서버 동작 |
+| --- | --- |
+| 크기가 4바이트 미만 또는 1200바이트 초과 | **응답 없이 버림** |
+| `payloadSize`가 남은 바이트 수와 다름 | **응답 없이 버림** |
+| `type`이 16(`UdpHello`)이 아님 (Ping, MoveInput, 알 수 없는 값, 서버→클라이언트 전용 타입 등) | **응답 없이 버림** |
+| payload가 protobuf로 해석되지 않음, 토큰이 0 또는 필드 없음 | **응답 없이 버림** |
+| 모르는 토큰 (없는 값, 이미 닫힌 세션) | **응답 없이 버림** |
+| 토큰은 맞지만 출발지 IP가 그 세션의 TCP 상대 IP와 다름 | **응답 없이 버림**, 주소를 바꾸지 않음 |
+| 유효한 `UdpHello` | `UdpHelloAck`로 응답, 주소 기억 |
+| `UdpReady` (주소를 앎) | 스냅샷을 UDP로 전환. 이미 UDP여도 그대로 |
+| `UdpReady` (주소를 모름, 서버가 UDP를 끔) | **무시하고 TCP 유지**. 이동 입력처럼 정상 클라이언트가 보낼 수 있는 값 오류라서 연결을 끊지 않음 |
+| `UdpFallbackRequest` | 스냅샷을 TCP로 되돌림. 주소는 기억하므로 `UdpReady`로 다시 전환할 수 있음 |
+| `UdpReady`, `UdpFallbackRequest`의 payload를 해석할 수 없음 | 연결 종료 (6장 프로토콜 위반). 빈 payload가 정상 |
+| TCP로 온 `UdpHello`, `UdpHelloAck` | 연결 종료 (알 수 없는 방향의 타입) |
+
+잘못된 데이터그램에 응답하지 않는 이유: 보낸 주소를 믿을 수 없는 UDP에서 응답을 주면 포트 스캔과 반사 공격에 쓰이고, 정상 클라이언트는 응답이 없어도 같은 Hello를 다시 보내면 되기 때문입니다.
+
+### 전환과 복귀
+
+- 서버는 세션마다 틱마다 스냅샷을 **한 곳으로만** 보냅니다 (UDP 활성이면 UDP, 아니면 TCP). 전환과 복귀의 경계에서 같은 틱이 두 번 가거나 한 틱이 빠지지 않습니다 (`tools/test_udp.py`). 단, 이미 TCP로 보낸 스냅샷은 늦게 도착할 수 있어서 **클라이언트는 같은 방의 스냅샷이 두 전송에서 섞여 오고 순서가 뒤바뀔 수 있음을 전제로** 해야 합니다.
+- 서버 쪽 송신: 한 번에 보내지 못하면(송신 버퍼가 가득) 기다리거나 다시 보내지 않고 그 스냅샷을 버립니다. 1200바이트를 넘는 스냅샷은 TCP로 보냅니다 (방 정원 4명에서는 일어나지 않음).
+- 서버는 UDP 수신(Hello)만으로 TCP의 유휴 타임아웃을 갱신하지 않습니다. 하트비트(Ping/Pong)는 계속 TCP입니다.
+- UDP 수신 오류 중 상대가 사라져서 생기는 것(Windows가 닫힌 클라이언트 포트의 ICMP를 알려 주는 connection_reset 등)은 연속 오류 한도에 세지 않고 계속 받습니다. 이것까지 세면 한산한 서버에서 새 클라이언트의 Hello를 영원히 못 받게 될 수 있습니다.
+- 서버가 UDP 소켓을 열지 못하면(포트 사용 중) 시작하지 못합니다. UDP를 끄려면 시작 옵션 `udp 0`을 씁니다 (9장).
+
+### 클라이언트 쪽 규칙
+
+구현은 `client-unity/Assets/Scripts/Network/`의 `UdpSnapshotTransport`(연결 절차와 복귀), `UdpSocketClient`(소켓), `LobbyClient`(스냅샷 합치기)입니다. Unity와 스레드에 의존하지 않아서 .NET 테스트로 검증합니다 (`tools/client-tests`).
+
+**연결과 복귀**
+
+- 로그인 응답의 `udp_token`이 0이면 UDP를 쓰지 않습니다. 0이 아니면 같은 호스트와 **같은 포트 번호**로 연결된 UDP 소켓을 만들고 `UdpHello`를 **즉시 보낸 뒤 0.2초마다 반복**합니다.
+- **3초** 안에 올바른 토큰의 `UdpHelloAck`가 오지 않으면 포기하고(Failed) 소켓을 닫습니다. 스냅샷은 TCP로 계속 오므로 UDP가 막힌 네트워크에서도 게임은 됩니다.
+- `UdpHelloAck`를 받으면 TCP로 `UdpReady`를 보냅니다 (TCP 전송이 실패하면 상태를 바꾸지 않고 다음 Ack에서 다시 시도). 첫 UDP 스냅샷이 오면 Active입니다.
+- 전환한 뒤 **1초** 동안 UDP 스냅샷이 오지 않으면 TCP로 `UdpFallbackRequest`를 보내고 복귀합니다. 방 밖에서는 서버가 스냅샷을 보내지 않으므로 **방에 있는 동안만** 세며, 기준은 `UdpReady`를 보낸 시각, 방에 입장한 시각, 마지막 UDP 스냅샷을 받은 시각 중 가장 늦은 때입니다. 한 연결에서는 복귀한 뒤 UDP를 다시 시도하지 않습니다.
+- `UdpReady`를 보낸 뒤(방에 들어가기 전 포함) **2초마다** `UdpHello`를 다시 보냅니다. NAT 매핑이 만료되지 않게 하고, 주소가 바뀌면 서버가 새 주소를 알게 합니다.
+- 형식이 틀렸거나 모르는 종류의 데이터그램, 토큰이 다른 `UdpHelloAck`, 해석할 수 없는 스냅샷은 **연결을 끊지 않고 버립니다**. 믿을 수 없는 전송이라 TCP의 프로토콜 위반 정책(6장)을 적용하지 않습니다. TCP로 온 잘못된 패킷은 그대로 연결을 끊습니다.
+
+**순서가 보장되지 않는 상태에서의 규칙** (`LobbyClient`가 `SnapshotReceived`를 부르기 전에 적용)
+
+- 이미 전달한 틱 **이하**의 스냅샷(TCP에서 늦게 도착한 것, 중복)은 버립니다. 틱이 100을 넘게 줄면 서버가 다시 시작한 것으로 봅니다 (`SnapshotInterpolator`와 같은 기준). 틱은 건너뛸 수 있고, 건너뛴 틱은 다시 오지 않습니다.
+- `PlayerLeft`를 받은 플레이어는 이후 도착한 스냅샷에서 지웁니다. 나가기 전에 보낸 UDP 스냅샷이 `PlayerLeft`(TCP)보다 늦게 도착해도 되살아나지 않습니다. 플레이어 번호는 재사용되지 않습니다.
+- `PlayerJoined`보다 스냅샷이 먼저 도착할 수 있으므로 스냅샷에 아직 모르는 플레이어가 있어도 정상입니다. `SkillEvent`와 HP, 사망, 부활도 스냅샷과 순서가 뒤바뀔 수 있으며, `SkillEventTimeline`이 이벤트를 틱 기준으로 대기시키고 HP는 스냅샷 틱에 묶여 있어서 도착 순서와 상관없이 같은 화면이 됩니다.
+- `PredictedPlayer`는 틱이 건너뛰어도 서버 틱과 로컬 틱의 대응이 어긋나지 않게 합니다. 입력 번호가 바뀐 스냅샷을 잃었으면 건너뛴 구간의 각 틱을 후보로 삼아 로컬 예측과 일치하는 것을 대응으로 정하고, 일치하는 후보가 없으면 서버 위치에 가장 가까운 후보로 보정합니다. 한계는 [decisions.md](decisions.md) 7.6에 정리합니다.

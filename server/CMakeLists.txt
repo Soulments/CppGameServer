@@ -87,6 +87,7 @@ add_executable(cppgameserver
     src/main.cpp
     src/net/Server.cpp
     src/net/Session.cpp
+    src/net/UdpServer.cpp
     src/game/GameHandler.cpp
     src/game/GameLoop.cpp
 )
@@ -111,7 +112,11 @@ add_executable(tickstats_test tests/tickstats_test.cpp)
 target_link_libraries(tickstats_test PRIVATE simulation)
 add_test(NAME tickstats_test COMMAND tickstats_test)
 
-foreach(target cppgameserver simulation simulation_test combat_test lagcomp_test tickstats_test)
+add_executable(datagram_test tests/datagram_test.cpp)
+target_link_libraries(datagram_test PRIVATE simulation)
+add_test(NAME datagram_test COMMAND datagram_test)
+
+foreach(target cppgameserver simulation simulation_test combat_test lagcomp_test tickstats_test datagram_test)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
     else()

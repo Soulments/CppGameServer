@@ -28,8 +28,13 @@ WORLD_SNAPSHOT = 10
 SKILL_REQUEST = 11
 SKILL_RESULT = 12
 SKILL_EVENT = 13
+UDP_READY = 14
+UDP_FALLBACK_REQUEST = 15
+UDP_HELLO = 16
+UDP_HELLO_ACK = 17
 
 MAX_PAYLOAD = 4096
+MAX_DATAGRAM = 1200  # UDP 데이터그램 하나(헤더 포함)의 최대 크기
 
 # 서버 시뮬레이션 상수 (server/src/game/Simulation.h 와 같아야 한다)
 TICK_RATE = 20
@@ -124,9 +129,18 @@ def connect(port):
 
 
 def free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    """TCP 와 UDP 가 모두 비어 있는 포트 (서버는 두 프로토콜에서 같은 번호를 쓴다)."""
+    for _ in range(50):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
+            try:
+                u.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        return port
+    raise RuntimeError("no port free for both TCP and UDP")
 
 
 # --- protobuf 와이어 형식 ------------------------------------------------------
@@ -241,6 +255,11 @@ def parse_login_response(payload):
     result = get_varint(f, 1)
     player = parse_player_info(f[2][-1]) if 2 in f else None
     return result, player
+
+
+def parse_login_udp_token(payload):
+    """LoginResponse 의 udp_token (field 3). 없으면(서버가 UDP 를 끔) 0."""
+    return get_varint(decode_message(payload), 3)
 
 
 def parse_join_room_response(payload):
@@ -388,6 +407,80 @@ def load_skills():
     return skills
 
 
+def login_with_token(sock, nickname):
+    """로그인하고 (result, player, udp_token) 을 돌려준다."""
+    sock.sendall(login_request(nickname))
+    ptype, payload = recv_packet(sock)
+    assert ptype == LOGIN_RESPONSE, ptype
+    result, player = parse_login_response(payload)
+    return result, player, parse_login_udp_token(payload)
+
+
+# --- UDP (docs/protocol.md 11장) ---------------------------------------------------
+
+
+def udp_ready():
+    return pack(UDP_READY)
+
+
+def udp_fallback_request():
+    return pack(UDP_FALLBACK_REQUEST)
+
+
+def udp_hello(token):
+    """UDP 로 보내는 UdpHello 데이터그램 (토큰 0 은 proto3 규칙대로 필드 생략)."""
+    return pack(UDP_HELLO, field_varint(1, token))
+
+
+def udp_socket():
+    """서버로 UDP 데이터그램을 보낼 소켓 (연결하지 않는다: 어느 주소에서 응답이 오는지도 확인할 수 있다)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("127.0.0.1", 0))
+    return s
+
+
+def udp_recv(sock, timeout=1.0):
+    """데이터그램 하나를 받아 (type, payload, 보낸 주소) 로 돌려준다. timeout 안에 없으면 None.
+
+    서버가 보내는 모든 데이터그램은 형식(크기 1200 이하, payloadSize 가 나머지와 정확히 일치)을 지켜야 해서 여기서 검사한다.
+    Windows 는 닫힌 포트로 보낸 데이터그램의 ICMP 오류를 다음 수신 오류(ConnectionResetError)로 알려 줘서 건너뛴다.
+    """
+    deadline = time.time() + timeout
+    while True:
+        remaining = deadline - time.time()
+        if remaining <= 0:
+            return None
+        sock.settimeout(remaining)
+        try:
+            data, addr = sock.recvfrom(65535)
+        except socket.timeout:
+            return None
+        except ConnectionResetError:
+            continue
+        assert 4 <= len(data) <= MAX_DATAGRAM, f"datagram size {len(data)} breaks the 1200 byte limit"
+        size, ptype = struct.unpack("<HH", data[:4])
+        assert size == len(data) - 4, f"datagram payloadSize {size} != remaining {len(data) - 4}"
+        return ptype, data[4:], addr
+
+
+def udp_expect_silence(sock, wait=0.4):
+    """wait 동안 서버가 이 소켓으로 아무것도 보내지 않아야 한다."""
+    packet = udp_recv(sock, wait)
+    if packet is not None:
+        raise AssertionError(f"unexpected datagram from server: type={packet[0]} payload={packet[1]!r}")
+
+
+def udp_handshake(udp, port, token, timeout=1.0):
+    """UdpHello 를 보내고 UdpHelloAck 의 토큰을 돌려준다 (응답이 없으면 None)."""
+    udp.sendto(udp_hello(token), ("127.0.0.1", port))
+    packet = udp_recv(udp, timeout)
+    if packet is None:
+        return None
+    assert packet[0] == UDP_HELLO_ACK, f"expected UdpHelloAck, got type {packet[0]}"
+    assert packet[2][1] == port, f"ack came from {packet[2]}, expected port {port}"
+    return get_varint(decode_message(packet[1]), 1)
+
+
 def login(sock, nickname):
     """로그인하고 (result, player) 를 돌려준다."""
     sock.sendall(login_request(nickname))
@@ -451,8 +544,8 @@ class ServerProcess:
         return code, self.output()
 
 
-def run_suite(server_path, idle_timeout, tests, title):
-    """서버를 띄워 tests 를 차례로 실행하고 종료 코드를 돌려준다."""
+def run_suite(server_path, idle_timeout, tests, title, extra_args=()):
+    """서버를 띄워 tests 를 차례로 실행하고 종료 코드를 돌려준다. extra_args 는 서버의 추가 인자 (maxRewindTicks, udp)."""
     import os
 
     if not os.path.exists(server_path):
@@ -460,7 +553,7 @@ def run_suite(server_path, idle_timeout, tests, title):
         return 2
 
     port = free_port()
-    server = ServerProcess(server_path, port, idle_timeout)
+    server = ServerProcess(server_path, port, idle_timeout, extra_args)
     failed = 0
     try:
         server.wait_ready()

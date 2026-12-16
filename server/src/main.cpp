@@ -33,11 +33,13 @@ int main(int argc, char** argv) {
     long port = kDefaultPort;
     long idleSeconds = kDefaultIdleSeconds;
     long rewindTicks = static_cast<long>(game::kMaxRewindTicks);
+    long udpEnabled = 1;  // 0 이면 UDP 소켓을 열지 않고 스냅샷을 항상 TCP 로 보낸다 (같은 빌드로 TCP 와 UDP 를 비교하는 용도)
 
     if ((argc >= 2 && !ParseNumber(argv[1], 1, 65535, port)) ||
         (argc >= 3 && !ParseNumber(argv[2], 1, 3600, idleSeconds)) ||
-        (argc >= 4 && !ParseNumber(argv[3], 0, kMaxRewindOption, rewindTicks)) || argc > 4) {
-        std::fprintf(stderr, "usage: %s [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-%ld]\n", argv[0],
+        (argc >= 4 && !ParseNumber(argv[3], 0, kMaxRewindOption, rewindTicks)) ||
+        (argc >= 5 && !ParseNumber(argv[4], 0, 1, udpEnabled)) || argc > 5) {
+        std::fprintf(stderr, "usage: %s [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-%ld] [udp 0|1]\n", argv[0],
                      kMaxRewindOption);
         return 1;
     }
@@ -49,7 +51,8 @@ int main(int argc, char** argv) {
         net::Log("lag compensation: rewind up to %u ticks (%u ms)", static_cast<unsigned>(handler.max_rewind_ticks()),
                  static_cast<unsigned>(handler.max_rewind_ticks() * 1000 / game::kTickRate));
         net::Server server(io, static_cast<std::uint16_t>(port),
-                           std::chrono::seconds(idleSeconds), handler);
+                           std::chrono::seconds(idleSeconds), handler, udpEnabled != 0);
+        if (udpEnabled == 0) net::Log("udp snapshots disabled (tcp only)");
 
         game::GameLoop loop(io, handler);  // 20Hz 틱: 이동 시뮬레이션과 스냅샷 전송
 

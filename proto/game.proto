@@ -32,6 +32,9 @@ message LoginRequest {
 message LoginResponse {
   ResultCode result = 1;
   PlayerInfo player = 2;  // result 가 RESULT_OK 일 때만 채워진다
+  // UDP 스냅샷 연결용 임의 64비트 토큰. result 가 RESULT_OK 이고 서버가 UDP 를 켜 둔 때만 0 이 아니다.
+  // 0(필드 없음)이면 이 서버는 UDP 를 쓰지 않으니 TCP 만 쓴다. 토큰은 이 TCP 로그인 응답으로 발급하고, UDP Hello 로 세션과 주소를 잇는다.
+  uint64 udp_token = 3;
 }
 
 // type 5, 클라이언트 -> 서버
@@ -124,4 +127,25 @@ message SkillEvent {
   uint64 caster_id = 2;
   uint32 skill_id = 3;
   repeated SkillHit hits = 4;  // 맞은 대상. 범위 스킬에서 아무도 없으면 비어 있다
+}
+
+// ----- UDP 스냅샷 (docs/protocol.md 11장). 이동 스냅샷(WorldSnapshot)만 UDP 로 보내고 나머지는 TCP 를 유지한다 -----
+
+// type 14, 클라이언트 -> 서버 (TCP). UDP Hello 에 서버가 응답했음을 확인했으니 이제부터 스냅샷을 UDP 로 보내 달라는 요청.
+// 서버가 그 세션의 UDP 주소를 아직 모르면 무시하고 TCP 를 유지한다. 내용 없음.
+message UdpReady {}
+
+// type 15, 클라이언트 -> 서버 (TCP). UDP 스냅샷이 오지 않아서 TCP 로 돌아가 달라는 요청. 내용 없음.
+message UdpFallbackRequest {}
+
+// type 16, 클라이언트 -> 서버 (UDP 데이터그램). LoginResponse.udp_token 을 담아 반복 전송한다.
+// 서버는 토큰으로 세션을 찾아 보낸 주소를 그 세션의 UDP 주소로 기억하고 UdpHelloAck 로 응답한다.
+// 모르는 토큰이거나 형식이 틀린 데이터그램, 출발지 IP 가 그 세션의 TCP 상대 IP 와 다른 데이터그램에는 아무 응답도 하지 않는다.
+message UdpHello {
+  uint64 token = 1;
+}
+
+// type 17, 서버 -> 클라이언트 (UDP 데이터그램). UdpHello 에 대한 응답. 받은 토큰을 그대로 돌려준다.
+message UdpHelloAck {
+  uint64 token = 1;
 }
