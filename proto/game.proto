@@ -26,6 +26,9 @@ message PlayerInfo {
 // type 3, 클라이언트 -> 서버
 message LoginRequest {
   string nickname = 1;
+  // 이 클라이언트가 서버의 RTT 프로브(type 18)에 응답할 수 있다. 켜지 않은 클라이언트(옛 클라이언트 포함)에게는 서버가 프로브를 보내지 않는다.
+  // 모르는 타입을 받으면 연결을 끊는 정책(docs/protocol.md 6장) 때문에, 응답하지 못하는 클라이언트에게 프로브를 보내면 안 된다.
+  bool supports_rtt_probe = 2;
 }
 
 // type 4, 서버 -> 클라이언트
@@ -148,4 +151,20 @@ message UdpHello {
 // type 17, 서버 -> 클라이언트 (UDP 데이터그램). UdpHello 에 대한 응답. 받은 토큰을 그대로 돌려준다.
 message UdpHelloAck {
   uint64 token = 1;
+}
+
+// ----- 서버가 직접 재는 RTT (docs/protocol.md 12장). 지연 보상 상한을 플레이어별 RTT 에 맞추는 데 쓴다 -----
+
+// type 18, 서버 -> 클라이언트 (TCP). 서버가 시작 옵션 adaptive 를 켠 경우에만, LoginRequest.supports_rtt_probe 를 켠 클라이언트가 방에 있는 동안 주기적으로 보낸다.
+// 클라이언트는 받은 payload 를 한 바이트도 바꾸지 않고 RttProbeReply(type 19)로 되돌려 보낸다.
+message RttProbe {
+  uint32 probe_id = 1;       // 세션마다 1부터 1씩 늘어난다
+  uint64 server_time_us = 2; // 서버가 보낸 시각 (서버 단조 시계, 서버 시작 후 경과 마이크로초)
+}
+
+// type 19, 클라이언트 -> 서버 (TCP). 받은 RttProbe 의 payload 를 그대로 돌려준다 (필드 구성이 같다).
+// 서버는 RTT 를 자기가 기록한 보낸 시각으로 계산하고, 여기 담긴 시각은 기록과 같은지 확인하는 데만 쓴다. 클라이언트가 보내는 시각 값은 믿지 않는다.
+message RttProbeReply {
+  uint32 probe_id = 1;
+  uint64 server_time_us = 2;
 }

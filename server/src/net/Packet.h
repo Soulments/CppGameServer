@@ -44,6 +44,10 @@ enum class PacketType : std::uint16_t {
     UdpFallbackRequest = 15,  // 클라 -> 서버 (TCP): UDP 스냅샷이 안 오니 TCP 로 돌아가 달라
     UdpHello = 16,            // 클라 -> 서버 (UDP 데이터그램): 토큰으로 세션과 주소를 잇는다
     UdpHelloAck = 17,         // 서버 -> 클라 (UDP 데이터그램): UdpHello 응답
+
+    // 서버가 직접 재는 RTT (docs/protocol.md 12장). 둘 다 TCP.
+    RttProbe = 18,       // 서버 -> 클라: 프로브 id 와 서버 시각. 클라이언트는 payload 를 그대로 되돌린다
+    RttProbeReply = 19,  // 클라 -> 서버
 };
 
 struct PacketHeader {
