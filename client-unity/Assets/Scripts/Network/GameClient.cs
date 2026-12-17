@@ -38,6 +38,9 @@ namespace CppGameServer.Network
         public double LastRttMs { get; private set; }
         public int PongCount { get; private set; }
 
+        /// <summary>서버의 RTT 프로브(type 18)에 응답한 횟수. 서버가 적응형 지연 보상을 켰을 때만 늘어난다.</summary>
+        public int RttProbesAnswered { get { return Volatile.Read(ref _rttProbesAnswered); } }
+
         public bool IsConnected
         {
             get { return _connected && _closedFlag == 0; }
@@ -51,6 +54,7 @@ namespace CppGameServer.Network
         private NetworkStream _stream;
         private volatile bool _connected;
         private int _closedFlag;
+        private int _rttProbesAnswered;
         private double _nextPingAt;
 
         /// <summary>비동기로 접속을 시작한다. 결과는 Connected / Disconnected 이벤트로 받는다.</summary>
@@ -185,6 +189,14 @@ namespace CppGameServer.Network
                 {
                     Fail("server closed the connection");
                     return;
+                }
+
+                // 서버의 RTT 프로브는 받은 즉시 이 수신 스레드에서 payload 를 그대로 되돌린다. 메인 스레드(프레임)를 기다리면
+                // 프레임 시간과 로딩 같은 멈춤이 서버가 재는 RTT 에 섞이기 때문이다 (서버는 응답이 도착한 시각으로 RTT 를 잰다).
+                // payload 를 해석하지 않으므로, 해석할 수 없는 프로브는 이후 LobbyClient 가 프로토콜 위반으로 연결을 끊는다.
+                if (type == PacketProtocol.RttProbe && Send(PacketProtocol.RttProbeReply, payload))
+                {
+                    Interlocked.Increment(ref _rttProbesAnswered);
                 }
 
                 ushort packetType = type;

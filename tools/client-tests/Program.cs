@@ -13,6 +13,7 @@ using CppGameServer.Sync;
 //   measure-transport <port> <tcp|udp>   스냅샷을 TCP 로 받을 때와 UDP 로 받을 때를 같은 조건에서 비교하는 숫자 (tools/measure_transport.py)
 //   measure <port>   네트워크 조건(프록시 포트)에서 입력 반응, 예측 보정, 스냅샷 간격, 지연 보상 승인률을 숫자로 출력 (tools/measure.py)
 //   e2e-skill <port>   지연 프록시 포트에 붙어서 스킬 요청, 쿨타임, 이벤트 시점, 지연 보상, 사망 시 예측 정지를 확인
+//   e2e-rtt <port>   적응형을 켠 서버(다섯 번째 인자 1)에 붙어서 RTT 프로브에 응답하고 연결이 끊기지 않는지, 프로브를 모르는 옛 클라이언트는 프로브를 받지 않는지 확인
 public static partial class Program
 {
     private static int _failures;
@@ -52,6 +53,7 @@ public static partial class Program
             RunPredictionTests(args.Length > 1 ? args[1] : null);  // 선택 인자: 골든 벡터 파일 (server/tests/movement_vectors.txt)
             RunSkillTests();
             RunUdpUnitTests();
+            RunRttUnitTests();
         }
         else if (mode == "e2e" && args.Length > 1)
         {
@@ -84,13 +86,18 @@ public static partial class Program
             // e2e-udp-off <포트>: UDP 를 끈 서버(네 번째 인자 0)에서 UDP 를 켠 클라이언트도 TCP 로 잘 동작한다.
             Run("e2e: client with udp enabled against a server with udp off", () => RunE2EUdpOff(int.Parse(args[1])));
         }
+        else if (mode == "e2e-rtt" && args.Length > 1)
+        {
+            // e2e-rtt <포트>: 적응형을 켠 서버(./cppgameserver <포트> 10 4 1 1)
+            Run("e2e: rtt probes (new client answers, old client is not probed, nobody is disconnected)", () => RunE2ERtt(int.Parse(args[1])));
+        }
         else if (mode == "e2e-predict" && args.Length > 1)
         {
             Run("e2e: client prediction through a latency proxy", () => RunE2EPredict(int.Parse(args[1])));
         }
         else
         {
-            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | e2e-udp <serverPort> <proxyPort> | e2e-udp-off <port> | measure <port> [margin] [lag-only] | measure-transport <port> <tcp|udp> [seconds]");
+            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | e2e-udp <serverPort> <proxyPort> | e2e-udp-off <port> | e2e-rtt <port> | measure <port> [margin] [lag-only] | measure-transport <port> <tcp|udp> [seconds]");
             return 2;
         }
 
