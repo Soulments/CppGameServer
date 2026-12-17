@@ -57,6 +57,8 @@ bool GameHandler::OnPacket(net::Session& session, std::uint16_t type, const std:
             return HandleUdpReady(session, data, size);
         case PacketType::UdpFallbackRequest:
             return HandleUdpFallback(session, data, size);
+        case PacketType::RttProbeReply:
+            return HandleRttProbeReply(session, data, size);
         default:
             // 모르는 타입이거나 서버 -> 클라 방향 전용 타입을 클라이언트가 보낸 경우.
             net::Log("[session %llu] rejected: unexpected packet type %u", Sid(session),
@@ -85,6 +87,7 @@ bool GameHandler::HandleLogin(net::Session& session, const std::uint8_t* data, s
         player.loggedIn = true;
         player.playerId = nextPlayerId_++;
         player.nickname = request.nickname();
+        player.rttProbeOptIn = request.supports_rtt_probe();
         nicknamesInUse_.insert(player.nickname);
 
         response.set_result(cppgs::RESULT_OK);
@@ -159,6 +162,9 @@ bool GameHandler::HandleJoinRoom(net::Session& session, const std::uint8_t* data
     PositionHistory& history = histories_[player.playerId];
     history.Clear();
     history.Record(currentTick_, spawn);
+
+    // 프로브에 응답할 수 있다고 알린 클라이언트만 RTT 를 잰다 (서버가 적응형을 켠 때만). 나머지는 표본이 없는 채로 둔다.
+    if (adaptive_ && player.rttProbeOptIn) rtt_[player.playerId] = RttState{};
 
     room.members.push_back(session.shared_from_this());
     player.roomId = roomId;
@@ -379,6 +385,65 @@ bool GameHandler::HandleUdpReady(net::Session& session, const std::uint8_t* data
     return true;
 }
 
+// 프로브 응답. 해석할 수 없는 payload 는 프로토콜 위반이고, 해석은 되지만 쓸 수 없는 응답(모르는 id, 중복, 시각 불일치, 늦은 응답)은
+// 이동 입력처럼 조용히 무시한다 (정상 클라이언트도 늦거나 겹치는 응답을 보낼 수 있다). 무시한 응답은 세션의 통계로만 센다.
+bool GameHandler::HandleRttProbeReply(net::Session& session, const std::uint8_t* data, std::size_t size) {
+    cppgs::RttProbeReply reply;
+    if (!ParsePayload(reply, data, size)) {
+        net::Log("[session %llu] rejected: malformed RttProbeReply", Sid(session));
+        return false;
+    }
+
+    const auto found = rtt_.find(session.player().playerId);
+    if (!session.player().loggedIn || found == rtt_.end()) return true;  // 프로브를 보낸 적이 없는 세션의 응답 (꺼진 서버, 켜지 않은 클라이언트, 방 입장 전)
+    RttState& state = found->second;
+
+    if (state.replyTick != currentTick_) {
+        state.replyTick = currentTick_;
+        state.repliesInTick = 0;
+    }
+    if (++state.repliesInTick > kMaxRttRepliesPerTick) {
+        net::Log("[session %llu] rejected: RttProbeReply flood (> %d per tick)", Sid(session), kMaxRttRepliesPerTick);
+        return false;
+    }
+
+    // RTT 는 서버가 기록한 보낸 시각과 서버의 지금 시각으로 계산한다. 응답에 담긴 시각은 기록과 같은지 확인하는 데만 쓴다.
+    std::int64_t rttUs = 0;
+    if (state.tracker.OnReply(reply.probe_id(), reply.server_time_us(), NowUs(), &rttUs) == RttProbeTracker::Reply::Accepted) {
+        state.estimator.AddSample(rttUs);
+        if (state.estimator.Ready() && !state.readyLogged) {
+            state.readyLogged = true;
+            net::Log("[session %llu] %s rtt estimate ready: %.1f ms (min of %zu samples)", Sid(session),
+                     session.player().nickname.c_str(), static_cast<double>(state.estimator.EstimateUs()) / 1000.0,
+                     state.estimator.WindowCount());
+        }
+    }
+    return true;
+}
+
+// 프로브를 보낼 때가 됐으면 보낸다. 전송 중 세션이 닫히면 rtt_ 의 항목이 지워질 수 있어서, 보내기 전에 상태를 다 갱신하고 이후에는 쓰지 않는다.
+void GameHandler::MaybeSendRttProbe(net::Session& session, std::uint32_t tick) {
+    if (!adaptive_ || session.IsClosed()) return;
+    const auto found = rtt_.find(session.player().playerId);
+    if (found == rtt_.end()) return;
+    RttState& state = found->second;
+
+    if (state.lastProbeTick != 0 && tick - state.lastProbeTick < kRttProbeIntervalTicks) return;
+    const std::int64_t now = NowUs();
+    if (state.tracker.InFlight(now) >= kMaxRttProbesInFlight) return;  // 응답이 없는 클라이언트에게 프로브를 쌓지 않는다
+
+    state.lastProbeTick = tick;
+    const RttProbeTracker::Probe probe = state.tracker.Issue(now);
+    cppgs::RttProbe message;
+    message.set_probe_id(probe.id);
+    message.set_server_time_us(probe.sentUs);
+    session.SendMessage(PacketType::RttProbe, message);
+}
+
+std::int64_t GameHandler::NowUs() const {
+    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - epoch_).count();
+}
+
 bool GameHandler::HandleUdpFallback(net::Session& session, const std::uint8_t* data, std::size_t size) {
     cppgs::UdpFallbackRequest request;
     if (!ParsePayload(request, data, size)) {
@@ -436,6 +501,7 @@ void GameHandler::Tick(std::uint32_t tick) {
 
         for (const auto& member : members) {
             member->SendSnapshot(snapshot);  // UDP 가 활성인 세션은 데이터그램으로, 나머지는 TCP 로
+            MaybeSendRttProbe(*member, tick);
         }
     }
 }
@@ -457,6 +523,18 @@ void GameHandler::LeaveRoom(net::Session& session) {
     const std::uint32_t roomId = player.roomId;
     player.roomId = 0;
     histories_.erase(player.playerId);  // 위치 기록은 방에 있는 동안만 유지한다
+
+    const auto rtt = rtt_.find(player.playerId);
+    if (rtt != rtt_.end()) {
+        const RttProbeTracker::Stats& stats = rtt->second.tracker.stats();
+        net::Log("[session %llu] %s rtt probes: sent %llu, accepted %llu, unknown %llu, duplicate %llu, mismatch %llu, late %llu, estimate_ms %.1f",
+                 Sid(session), player.nickname.c_str(), static_cast<unsigned long long>(stats.sent),
+                 static_cast<unsigned long long>(stats.accepted), static_cast<unsigned long long>(stats.unknownId),
+                 static_cast<unsigned long long>(stats.duplicate), static_cast<unsigned long long>(stats.timeMismatch),
+                 static_cast<unsigned long long>(stats.late),
+                 rtt->second.estimator.Ready() ? static_cast<double>(rtt->second.estimator.EstimateUs()) / 1000.0 : -1.0);
+        rtt_.erase(rtt);
+    }
 
     auto found = rooms_.find(roomId);
     if (found == rooms_.end()) return;
