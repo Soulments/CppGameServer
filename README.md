@@ -68,7 +68,7 @@ C++17 컴파일러와 CMake 3.20 이상이 필요합니다. Asio와 protobuf는 
 ```bash
 cmake -S server -B build
 cmake --build build --config Release
-./build/cppgameserver [port] [idleTimeoutSeconds] [maxRewindTicks] [udp] [adaptive]    # 기본: 7777, 10초, 4틱, udp 1 (0이면 UDP를 끄고 스냅샷이 항상 TCP로 감), adaptive 0 (1이면 RTT 프로브를 보내 플레이어별 RTT를 잼)
+./build/cppgameserver [port] [idleTimeoutSeconds] [maxRewindTicks] [udp] [adaptive]    # 기본: 7777, 10초, 4틱, udp 1 (0이면 UDP를 끄고 스냅샷이 항상 TCP로 감), adaptive 0 (1이면 RTT 프로브로 플레이어별 RTT를 재서 지연 보상 상한을 플레이어마다 정함. 이때 maxRewindTicks가 전체 상한)
 ```
 
 Windows(Visual Studio)에서는 실행 파일이 `build/Release/cppgameserver.exe`에 만들어집니다.
@@ -85,6 +85,7 @@ python3 tools/test_m4.py --server build/cppgameserver    # 스킬 검증, 조작
 python3 tools/test_m4_lag.py --server build/cppgameserver  # 지연 보상: 보상 없음/있음 비교, 위조한 틱, 상한 옵션
 python3 tools/test_udp.py --server build/cppgameserver     # UDP 스냅샷 서버 쪽: 토큰, 잘못된 데이터그램, 전환, 폴백, 주소 확인
 python3 tools/test_rtt.py --server build/cppgameserver     # RTT 프로브: 주기와 내용, 응답 검증, 부정 응답, 프로브를 받지 않는 클라이언트
+python3 tools/test_adaptive.py --server build/cppgameserver  # 적응형 상한: 낮은 RTT, 응답 지연으로 부풀리기(전체 상한과 상승 속도), 응답 없음, 적응형 끔 (약 1분)
 python3 tools/test_proxy.py --server build/cppgameserver   # 측정에 쓰는 지연·손실 프록시(TCP, UDP 중계) 자체의 검증
 python3 tools/gen_skills.py --check                      # 생성된 스킬 테이블이 proto/skills.csv 와 일치하는지
 dotnet run --project tools/client-tests -c Release -- unit server/tests/movement_vectors.txt    # 클라이언트 보간, 입력 전송, 예측 (.NET 8, Unity 불필요)
