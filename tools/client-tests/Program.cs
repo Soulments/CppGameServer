@@ -65,10 +65,11 @@ public static partial class Program
         }
         else if (mode == "measure" && args.Length > 1)
         {
-            // measure <port> [margin(기본 0.4)] [lag-only]
+            // measure <port> [margin(기본 0.4)] [lag-only] [warmupSeconds(기본 0)]
             float margin = args.Length > 2 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 0.4f;
             bool lagOnly = args.Length > 3 && args[3] == "lag-only";
-            Run("measure: connection quality and lag compensation", () => RunMeasure(int.Parse(args[1]), margin, lagOnly));
+            double warmup = args.Length > 4 ? double.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture) : 0.0;
+            Run("measure: connection quality and lag compensation", () => RunMeasure(int.Parse(args[1]), margin, lagOnly, warmup));
         }
         else if (mode == "measure-transport" && args.Length > 2)
         {
@@ -97,7 +98,7 @@ public static partial class Program
         }
         else
         {
-            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | e2e-udp <serverPort> <proxyPort> | e2e-udp-off <port> | e2e-rtt <port> | measure <port> [margin] [lag-only] | measure-transport <port> <tcp|udp> [seconds]");
+            Console.WriteLine("usage: ClientTests unit [vectors] | e2e <port> | e2e-predict <port> | e2e-skill <port> | e2e-udp <serverPort> <proxyPort> | e2e-udp-off <port> | e2e-rtt <port> | measure <port> [margin] [lag-only] [warmupSeconds] | measure-transport <port> <tcp|udp> [seconds]");
             return 2;
         }
 

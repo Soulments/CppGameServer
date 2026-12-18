@@ -34,14 +34,15 @@ public static partial class Program
 
     /// <param name="margin">지연 보상 시도에서 화면상 사거리 끝 몇 유닛 안쪽에서 쏠지 (작을수록 상한 부족이 드러난다)</param>
     /// <param name="lagOnly">연결 품질 측정을 건너뛰고 지연 보상만 측정한다</param>
-    private static void RunMeasure(int port, float margin, bool lagOnly)
+    /// <param name="warmupSeconds">방에 입장한 뒤 첫 시도 전에 기다릴 시간 (서버가 적응형일 때 상한이 자리 잡게 한다)</param>
+    private static void RunMeasure(int port, float margin, bool lagOnly, double warmupSeconds)
     {
         var watch = Stopwatch.StartNew();
         Func<double> clock = () => watch.Elapsed.TotalSeconds;
         uint room = 900 + (uint)new Random().Next(0, 90);
 
         if (!lagOnly) MeasureConnection(port, clock, room);
-        MeasureLagCompensation(port, clock, room + 5, margin);
+        MeasureLagCompensation(port, clock, room + 5, margin, warmupSeconds);
     }
 
     // 왕복 지연, 입력 반응, 예측 보정, 스냅샷 간격과 외삽
@@ -212,10 +213,12 @@ public static partial class Program
     }
 
     // 지연 보상: 화면 사거리 끝에서의 승인 횟수와, 서버가 되감아야 했던 틱 수
-    private static void MeasureLagCompensation(int port, Func<double> clock, uint room, float margin)
+    private static void MeasureLagCompensation(int port, Func<double> clock, uint room, float margin, double warmupSeconds)
     {
-        var o1 = LagTrials(port, clock, room, 4, margin, verbose: false);
-        var o2 = LagTrials(port, clock, room + 1, 4, margin, verbose: false);
+        var o1 = LagTrials(port, clock, room, 4, margin, verbose: false, warmupSeconds: warmupSeconds);
+        var o2 = LagTrials(port, clock, room + 1, 4, margin, verbose: false, warmupSeconds: warmupSeconds);
+        Emit("lag_first_trial_tick_1", o1.FirstTrialTick, "F0");
+        Emit("lag_first_trial_tick_2", o2.FirstTrialTick, "F0");
         int trials = o1.TrialsPerMode + o2.TrialsPerMode;
         var lags = new List<double>();
         foreach (int l in o1.Lags) lags.Add(l);
