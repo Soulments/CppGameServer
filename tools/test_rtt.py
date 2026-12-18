@@ -29,6 +29,7 @@ from testlib import (  # noqa: E402
     RESULT_OK,
     RTT_PROBE,
     RTT_PROBE_REPLY,
+    SKILL_RESULT,
     WORLD_SNAPSHOT,
     ServerProcess,
     connect,
@@ -38,6 +39,8 @@ from testlib import (  # noqa: E402
     login,
     pack,
     parse_rtt_probe,
+    parse_skill_result,
+    parse_snapshot,
     rtt_probe_reply,
     run_suite,
     stream_for,
@@ -69,8 +72,9 @@ class Client:
     def __init__(self, port, supports=True, room=None, name=None, on_probe=None):
         self.name = name or new_name()
         self.sock = connect(port)
-        result, _ = login(self.sock, self.name, supports_rtt_probe=supports)
+        result, player = login(self.sock, self.name, supports_rtt_probe=supports)
         assert result == RESULT_OK, result
+        self.player_id = player[0]
         self.joined_at = None
         if room is not None:
             result, _, _ = join_room(self.sock, room)
@@ -83,6 +87,8 @@ class Client:
         self.scheduled = []  # (보낼 시각, 패킷 바이트)
         self.pongs = 0
         self.closed = False
+        self.tick = 0  # 마지막으로 받은 스냅샷의 틱
+        self.results = []  # 받은 SkillResult (test_adaptive.py 가 쓴다)
 
     def send(self, data):
         try:
@@ -111,9 +117,12 @@ class Client:
             return
         ptype, payload = packet
         if ptype == WORLD_SNAPSHOT:
+            self.tick = parse_snapshot(payload)[0]
             return
         if ptype == PONG:
             self.pongs += 1
+        elif ptype == SKILL_RESULT:
+            self.results.append(parse_skill_result(payload))
         elif ptype == RTT_PROBE:
             probe_id, server_time_us = parse_rtt_probe(payload)
             self.probes.append((probe_id, server_time_us, time.monotonic()))

@@ -40,6 +40,9 @@ jobs:
       - name: Integration test (RTT probes)
         run: python3 tools/test_rtt.py --server build/cppgameserver
 
+      - name: Integration test (adaptive rewind cap)
+        run: python3 tools/test_adaptive.py --server build/cppgameserver
+
       - name: Latency and loss proxy self-test
         run: python3 tools/test_proxy.py --server build/cppgameserver
 
@@ -178,6 +181,9 @@ jobs:
 
       - name: Integration test (RTT probes)
         run: python tools/test_rtt.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (adaptive rewind cap)
+        run: python tools/test_adaptive.py --server build/Release/cppgameserver.exe
 
       - name: Build IOCP echo sample (MSVC)
         run: |

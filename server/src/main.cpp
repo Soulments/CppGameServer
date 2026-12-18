@@ -53,7 +53,11 @@ int main(int argc, char** argv) {
         net::Log("lag compensation: rewind up to %u ticks (%u ms)", static_cast<unsigned>(handler.max_rewind_ticks()),
                  static_cast<unsigned>(handler.max_rewind_ticks() * 1000 / game::kTickRate));
         handler.SetAdaptiveRewind(adaptive != 0);
-        if (adaptive != 0) net::Log("adaptive rewind: on (rtt probes to clients that opted in)");
+        if (adaptive != 0) {
+            net::Log("adaptive rewind: on (rtt probes to clients that opted in; per-player cap from rtt, hard cap %u ticks, default %u ticks)",
+                     static_cast<unsigned>(handler.max_rewind_ticks()),
+                     static_cast<unsigned>(game::DefaultRewindTicks(handler.max_rewind_ticks(), game::RewindCapPolicy{})));
+        }
         net::Server server(io, static_cast<std::uint16_t>(port),
                            std::chrono::seconds(idleSeconds), handler, udpEnabled != 0);
         if (udpEnabled == 0) net::Log("udp snapshots disabled (tcp only)");

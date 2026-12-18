@@ -164,7 +164,13 @@ bool GameHandler::HandleJoinRoom(net::Session& session, const std::uint8_t* data
     history.Record(currentTick_, spawn);
 
     // 프로브에 응답할 수 있다고 알린 클라이언트만 RTT 를 잰다 (서버가 적응형을 켠 때만). 나머지는 표본이 없는 채로 둔다.
-    if (adaptive_ && player.rttProbeOptIn) rtt_[player.playerId] = RttState{};
+    // 지연 보상 상한: 적응형이 꺼져 있으면 이전과 같이 모두에게 maxRewindTicks_ 이다. 켜져 있으면 추정치가 생기기 전까지 기본 상한이고,
+    // 프로브를 받는 플레이어는 이후 매 틱 추정치에 맞춰 갱신된다 (UpdateRewindCap).
+    player.rewindTicks = adaptive_ ? DefaultRewindTicks(maxRewindTicks_, rewindPolicy_) : maxRewindTicks_;
+    if (adaptive_ && player.rttProbeOptIn) {
+        rtt_.erase(player.playerId);
+        rtt_.emplace(player.playerId, RttState(maxRewindTicks_, rewindPolicy_, currentTick_));
+    }
 
     room.members.push_back(session.shared_from_this());
     player.roomId = roomId;
@@ -280,11 +286,12 @@ bool GameHandler::HandleSkillRequest(net::Session& session, const std::uint8_t* 
     }
 
     // 지연 보상: 대상은 클라이언트가 화면에서 보던 틱(view_tick)의 위치로 판정한다. view_tick 은 클라이언트의
-    // 주장이라 믿지 않고 [지금 - maxRewindTicks_, 지금] 으로 자른다. 0 은 "보상 없음"(지금 위치)이다.
+    // 주장이라 믿지 않고 [지금 - 이 플레이어의 상한, 지금] 으로 자른다. 0 은 "보상 없음"(지금 위치)이다.
+    // 상한은 적응형이 꺼져 있으면 모두 같은 값(maxRewindTicks_)이고, 켜져 있으면 플레이어의 RTT 추정치로 정한 값이다.
     // 시전자는 항상 현재 위치, 생존 여부(HP)와 방 소속도 현재 상태를 쓴다 (되감는 것은 대상의 위치뿐).
     const std::uint32_t usedTick = request.view_tick() == 0
                                        ? currentTick_
-                                       : ClampViewTick(request.view_tick(), currentTick_, maxRewindTicks_);
+                                       : ClampViewTick(request.view_tick(), currentTick_, session.player().rewindTicks);
     result.set_used_view_tick(usedTick);
 
     const std::vector<std::shared_ptr<net::Session>> members = room->second.members;
@@ -411,6 +418,7 @@ bool GameHandler::HandleRttProbeReply(net::Session& session, const std::uint8_t*
     std::int64_t rttUs = 0;
     if (state.tracker.OnReply(reply.probe_id(), reply.server_time_us(), NowUs(), &rttUs) == RttProbeTracker::Reply::Accepted) {
         state.estimator.AddSample(rttUs);
+        state.lastSampleTick = currentTick_;
         if (state.estimator.Ready() && !state.readyLogged) {
             state.readyLogged = true;
             net::Log("[session %llu] %s rtt estimate ready: %.1f ms (min of %zu samples)", Sid(session),
@@ -419,6 +427,32 @@ bool GameHandler::HandleRttProbeReply(net::Session& session, const std::uint8_t*
         }
     }
     return true;
+}
+
+// 이 틱의 RTT 추정치로 플레이어의 지연 보상 상한을 갱신한다. 상한이 바뀐 틱만 로그를 남긴다 (바뀌는 속도는 RewindCap 이 제한한다).
+// 프로브를 받지 않는 플레이어(rtt_ 에 없음)는 입장할 때 정한 값 그대로다.
+void GameHandler::UpdateRewindCap(net::Session& session, std::uint32_t tick) {
+    if (!adaptive_ || session.IsClosed()) return;
+    net::PlayerState& player = session.player();
+    const auto found = rtt_.find(player.playerId);
+    if (found == rtt_.end()) return;
+    RttState& state = found->second;
+
+    const std::uint32_t before = state.cap.current();
+    state.cap.Update(tick, state.estimator, state.lastSampleTick);
+    player.rewindTicks = state.cap.current();
+    if (state.cap.current() == before) return;
+
+    if (state.cap.usedEstimate()) {
+        net::Log("[session %llu] %s rewind cap %u -> %u ticks (tick %u, rtt estimate %.1f ms, target %u, hard cap %u)", Sid(session),
+                 player.nickname.c_str(), static_cast<unsigned>(before), static_cast<unsigned>(state.cap.current()),
+                 static_cast<unsigned>(tick), static_cast<double>(state.estimator.EstimateUs()) / 1000.0,
+                 static_cast<unsigned>(state.cap.target()), static_cast<unsigned>(state.cap.hard()));
+    } else {
+        net::Log("[session %llu] %s rewind cap %u -> %u ticks (tick %u, no usable rtt estimate, target %u, hard cap %u)", Sid(session),
+                 player.nickname.c_str(), static_cast<unsigned>(before), static_cast<unsigned>(state.cap.current()),
+                 static_cast<unsigned>(tick), static_cast<unsigned>(state.cap.target()), static_cast<unsigned>(state.cap.hard()));
+    }
 }
 
 // 프로브를 보낼 때가 됐으면 보낸다. 전송 중 세션이 닫히면 rtt_ 의 항목이 지워질 수 있어서, 보내기 전에 상태를 다 갱신하고 이후에는 쓰지 않는다.
@@ -501,7 +535,8 @@ void GameHandler::Tick(std::uint32_t tick) {
 
         for (const auto& member : members) {
             member->SendSnapshot(snapshot);  // UDP 가 활성인 세션은 데이터그램으로, 나머지는 TCP 로
-            MaybeSendRttProbe(*member, tick);
+            UpdateRewindCap(*member, tick);
+            MaybeSendRttProbe(*member, tick);  // 세션이 닫힐 수 있어서 상태를 쓰는 일은 이 앞에서 끝낸다
         }
     }
 }
@@ -533,6 +568,11 @@ void GameHandler::LeaveRoom(net::Session& session) {
                  static_cast<unsigned long long>(stats.duplicate), static_cast<unsigned long long>(stats.timeMismatch),
                  static_cast<unsigned long long>(stats.late),
                  rtt->second.estimator.Ready() ? static_cast<double>(rtt->second.estimator.EstimateUs()) / 1000.0 : -1.0);
+        const RewindCap& cap = rtt->second.cap;
+        net::Log("[session %llu] %s rewind cap final %u, peak %u, raised %llu, lowered %llu, hard cap %u", Sid(session),
+                 player.nickname.c_str(), static_cast<unsigned>(cap.current()), static_cast<unsigned>(cap.peak()),
+                 static_cast<unsigned long long>(cap.raises()), static_cast<unsigned long long>(cap.lowers()),
+                 static_cast<unsigned>(cap.hard()));
         rtt_.erase(rtt);
     }
 
