@@ -9,12 +9,12 @@ std::uint32_t DefaultRewindTicks(std::uint32_t hardTicks, const RewindCapPolicy&
 }
 
 std::uint32_t TargetRewindTicks(std::int64_t rttUs, std::uint32_t hardTicks, const RewindCapPolicy& policy) {
-    // 전체 상한 0 (지연 보상 꺼짐)도 이 식으로 0 이 나온다: 하한이 min(minTicks, 0) = 0 이라 [0, 0] 으로 잘린다.
     const std::int64_t rtt = std::max<std::int64_t>(rttUs, 0);
     // 올림 나눗셈: ceil((rtt + 보간 지연) / 틱 길이)
     const std::int64_t wanted = (rtt + policy.interpolationUs + policy.tickUs - 1) / policy.tickUs + policy.marginTicks;
-    const std::int64_t lower = std::min(policy.minTicks, hardTicks);
-    return static_cast<std::uint32_t>(std::clamp<std::int64_t>(wanted, lower, hardTicks));
+    // 하한을 먼저 적용하고 전체 상한을 마지막에 적용해서 전체 상한이 항상 이긴다 (하한이 전체 상한보다 커도, 전체 상한 0 이어도).
+    // std::clamp(값, 하한, 상한) 은 하한이 상한보다 크면 동작이 정해져 있지 않아서 쓰지 않는다.
+    return static_cast<std::uint32_t>(std::min<std::int64_t>(std::max<std::int64_t>(wanted, policy.minTicks), hardTicks));
 }
 
 RewindCap::RewindCap(std::uint32_t hardTicks, const RewindCapPolicy& policy, std::uint32_t startTick)
