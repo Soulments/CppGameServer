@@ -77,6 +77,12 @@ void TestTargetFloorAndMargin() {
     CHECK(TargetRewindTicks(100 * kMs, 8, noInterp) == 2);
     CHECK(TargetRewindTicks(100 * kMs + 1, 8, noInterp) == 3);
 
+    // 식이 하한 아래를 내는 정책에서도 전체 상한이 하한보다 작으면 전체 상한이 우선이다 (하한이 전체 상한을 넘게 만들지 않는다)
+    CHECK(TargetRewindTicks(0, 1, noInterp) == 1);
+    CHECK(TargetRewindTicks(30 * kMs, 1, noInterp) == 1);
+    CHECK(TargetRewindTicks(0, 0, noInterp) == 0);
+    CHECK(TargetRewindTicks(0, 2, noInterp) == 2);
+
     RewindCapPolicy margin = kPolicy;
     margin.marginTicks = 1;
     CHECK(TargetRewindTicks(100 * kMs, 8, margin) == 5);

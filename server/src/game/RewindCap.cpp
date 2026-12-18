@@ -9,7 +9,7 @@ std::uint32_t DefaultRewindTicks(std::uint32_t hardTicks, const RewindCapPolicy&
 }
 
 std::uint32_t TargetRewindTicks(std::int64_t rttUs, std::uint32_t hardTicks, const RewindCapPolicy& policy) {
-    if (hardTicks == 0) return 0;
+    // 전체 상한 0 (지연 보상 꺼짐)도 이 식으로 0 이 나온다: 하한이 min(minTicks, 0) = 0 이라 [0, 0] 으로 잘린다.
     const std::int64_t rtt = std::max<std::int64_t>(rttUs, 0);
     // 올림 나눗셈: ceil((rtt + 보간 지연) / 틱 길이)
     const std::int64_t wanted = (rtt + policy.interpolationUs + policy.tickUs - 1) / policy.tickUs + policy.marginTicks;
