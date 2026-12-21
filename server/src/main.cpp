@@ -34,13 +34,15 @@ int main(int argc, char** argv) {
     long idleSeconds = kDefaultIdleSeconds;
     long rewindTicks = static_cast<long>(game::kMaxRewindTicks);
     long udpEnabled = 1;  // 0 이면 UDP 소켓을 열지 않고 스냅샷을 항상 TCP 로 보낸다 (같은 빌드로 TCP 와 UDP 를 비교하는 용도)
+    long adaptive = 0;    // 1 이면 RTT 프로브를 보내 플레이어별 RTT 를 잰다 (기본 0: 프로브 없음, 동작은 이전과 같다)
 
     if ((argc >= 2 && !ParseNumber(argv[1], 1, 65535, port)) ||
         (argc >= 3 && !ParseNumber(argv[2], 1, 3600, idleSeconds)) ||
         (argc >= 4 && !ParseNumber(argv[3], 0, kMaxRewindOption, rewindTicks)) ||
-        (argc >= 5 && !ParseNumber(argv[4], 0, 1, udpEnabled)) || argc > 5) {
-        std::fprintf(stderr, "usage: %s [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-%ld] [udp 0|1]\n", argv[0],
-                     kMaxRewindOption);
+        (argc >= 5 && !ParseNumber(argv[4], 0, 1, udpEnabled)) || (argc >= 6 && !ParseNumber(argv[5], 0, 1, adaptive)) ||
+        argc > 6) {
+        std::fprintf(stderr, "usage: %s [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-%ld] [udp 0|1] [adaptive 0|1]\n",
+                     argv[0], kMaxRewindOption);
         return 1;
     }
 
@@ -50,6 +52,12 @@ int main(int argc, char** argv) {
         handler.SetMaxRewindTicks(static_cast<std::uint32_t>(rewindTicks));
         net::Log("lag compensation: rewind up to %u ticks (%u ms)", static_cast<unsigned>(handler.max_rewind_ticks()),
                  static_cast<unsigned>(handler.max_rewind_ticks() * 1000 / game::kTickRate));
+        handler.SetAdaptiveRewind(adaptive != 0);
+        if (adaptive != 0) {
+            net::Log("adaptive rewind: on (rtt probes to clients that opted in; per-player cap from rtt, hard cap %u ticks, default %u ticks)",
+                     static_cast<unsigned>(handler.max_rewind_ticks()),
+                     static_cast<unsigned>(game::DefaultRewindTicks(handler.max_rewind_ticks(), game::RewindCapPolicy{})));
+        }
         net::Server server(io, static_cast<std::uint16_t>(port),
                            std::chrono::seconds(idleSeconds), handler, udpEnabled != 0);
         if (udpEnabled == 0) net::Log("udp snapshots disabled (tcp only)");

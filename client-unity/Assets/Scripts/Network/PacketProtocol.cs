@@ -35,6 +35,10 @@ namespace CppGameServer.Network
         public const ushort UdpHello = 16;
         public const ushort UdpHelloAck = 17;
 
+        // 서버가 직접 재는 RTT (docs/protocol.md 12장). 둘 다 TCP. 클라이언트는 받은 RttProbe 의 payload 를 그대로 RttProbeReply 로 되돌린다.
+        public const ushort RttProbe = 18;
+        public const ushort RttProbeReply = 19;
+
         /// <summary>UDP 데이터그램 하나(헤더 포함)의 최대 크기. 이보다 크면 보내지도 받지도 않는다.</summary>
         public const int MaxDatagramSize = 1200;
 

@@ -53,6 +53,8 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | 15 | UdpFallbackRequest | C → S (TCP) | `UdpFallbackRequest` (내용 없음). 11장 |
 | 16 | UdpHello | C → S (**UDP 데이터그램**) | `UdpHello`. 11장 |
 | 17 | UdpHelloAck | S → C (**UDP 데이터그램**) | `UdpHelloAck`. 11장 |
+| 18 | RttProbe | S → C (TCP) | `RttProbe`. 서버가 적응형을 켠 때만, 응답할 수 있다고 알린 클라이언트에게. 12장 |
+| 19 | RttProbeReply | C → S (TCP) | `RttProbeReply` (받은 `RttProbe`의 payload를 그대로). 12장 |
 
 `type` 값은 서버의 `server/src/net/Packet.h`와 클라이언트의 `PacketProtocol.cs`에 같은 값으로 정의되어 있습니다. 16, 17은 UDP 데이터그램으로만 오가고, 나머지는 모두 TCP입니다 (`WorldSnapshot`(10)만 11장의 조건이 맞으면 UDP로도 옵니다).
 
@@ -61,7 +63,7 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | 메시지 | 필드 | 설명 |
 | --- | --- | --- |
 | `PlayerInfo` | `uint64 player_id = 1`, `string nickname = 2` | 플레이어 정보 |
-| `LoginRequest` | `string nickname = 1` | 로그인 요청 |
+| `LoginRequest` | `string nickname = 1`, `bool supports_rtt_probe = 2` | 로그인 요청. `supports_rtt_probe`는 서버의 RTT 프로브(12장)에 응답할 수 있다는 알림이고, 없으면(옛 클라이언트) false |
 | `LoginResponse` | `ResultCode result = 1`, `PlayerInfo player = 2`, `uint64 udp_token = 3` | `player`는 `RESULT_OK`일 때만 채워짐. `udp_token`은 `RESULT_OK`이고 서버가 UDP를 켠 때만 0이 아님 (11장) |
 | `JoinRoomRequest` | `uint32 room_id = 1` | 입장할 방 번호 |
 | `JoinRoomResponse` | `ResultCode result = 1`, `uint32 room_id = 2`, `repeated PlayerInfo players = 3` | 성공 시 **본인을 포함한** 방 전체 인원 (입장 순서) |
@@ -76,6 +78,7 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 | `SkillEvent` | `uint32 tick = 1`, `uint64 caster_id = 2`, `uint32 skill_id = 3`, `repeated SkillHit hits = 4` | 성공한 시전을 방 전체에 알림 |
 | `UdpReady`, `UdpFallbackRequest` | (필드 없음) | TCP로 보내는 전환·복귀 요청 (11장) |
 | `UdpHello`, `UdpHelloAck` | `uint64 token = 1` | UDP로 주고받는 연결 확인 (11장) |
+| `RttProbe`, `RttProbeReply` | `uint32 probe_id = 1`, `uint64 server_time_us = 2` | 서버가 직접 재는 RTT용 프로브와 응답 (12장). 두 메시지의 필드 구성이 같아서 클라이언트는 payload를 그대로 되돌립니다 |
 
 ### ResultCode (로그인, 방 입장)
 
@@ -263,10 +266,10 @@ TCP는 바이트 스트림이라 메시지 경계가 없으므로, 모든 패킷
 ## 9. 서버 실행 옵션
 
 ```
-cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15] [udp 0|1]
+cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15] [udp 0|1] [adaptive 0|1]
 ```
 
-기본값은 포트 7777, 유휴 타임아웃 10초, 지연 보상 되감기 상한 4틱(200ms), UDP 켬(1)입니다. `maxRewindTicks`는 8장의 지연 보상 상한이고 0이면 지연 보상을 끕니다 (측정과 비교용: `tools/measure.py`). `udp`가 0이면 UDP 포트를 열지 않고 `udp_token`을 주지 않아서 스냅샷이 항상 TCP로 갑니다 (같은 빌드로 TCP와 UDP를 비교하는 용도). 서버를 시작할 때만 정하고 클라이언트가 바꿀 수 없습니다. UDP를 켠 상태에서 같은 번호의 UDP 포트를 이미 다른 프로그램이 쓰고 있으면 서버가 시작하지 못합니다.
+기본값은 포트 7777, 유휴 타임아웃 10초, 지연 보상 되감기 상한 4틱(200ms), UDP 켬(1), 적응형 끔(0)입니다. `maxRewindTicks`는 8장의 지연 보상 상한이고 0이면 지연 보상을 끕니다 (측정과 비교용: `tools/measure.py`). `udp`가 0이면 UDP 포트를 열지 않고 `udp_token`을 주지 않아서 스냅샷이 항상 TCP로 갑니다 (같은 빌드로 TCP와 UDP를 비교하는 용도). `adaptive`가 1이면 서버가 RTT 프로브(12장)를 보내 플레이어별 RTT를 재고, 그 추정치로 플레이어별 지연 보상 상한을 정합니다 (12장 "지연 보상 상한"). 이때 `maxRewindTicks`는 **전체 상한**(어느 플레이어도 넘지 못하는 값)이 되고, 프로브에 응답하지 않는 플레이어는 min(4, 전체 상한)틱입니다. 0(기본)이면 프로브를 보내지 않고 모든 플레이어에게 `maxRewindTicks`를 그대로 써서 동작이 이전과 똑같습니다. 서버를 시작할 때만 정하고 클라이언트가 바꿀 수 없습니다. UDP를 켠 상태에서 같은 번호의 UDP 포트를 이미 다른 프로그램이 쓰고 있으면 서버가 시작하지 못합니다.
 
 ## 10. 검증
 
@@ -277,7 +280,9 @@ cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15] [
 - `tools/client-tests` (`unit`, `e2e-skill`): 클라이언트의 스킬 요청·쿨타임 모델·이벤트 시점·`view_tick`·사망 시 예측 정지 (README 참고)
 - `tools/test_m4_lag.py`: 지연 보상. 같은 상황(대상이 사거리 밖으로 막 달아남)에서 **보상이 없으면 거부되고 있으면 승인**되는 비교(근접, 원거리, 범위 스킬), 위조한 오래된 틱이 상한(4틱)으로 잘림, 미래·거대한 틱이 현재로 잘림, 시전자는 되감지 않음, 대상 검증 이전 단계는 `view_tick`과 무관
 - `tools/test_udp.py`: UDP 스냅샷의 서버 쪽. 토큰 발급과 고유성, Hello 응답, **잘못된 데이터그램 23종과 모르는 토큰에 무응답**(1200/1201바이트 경계 포함), 전환 순간 틱이 중복·누락 없이 이어짐, 폴백과 재전환, 주소 변경, 닫힌 UDP 포트, 이벤트(`PlayerJoined/Left`, `SkillResult/Event`)는 TCP 유지, 방 격리, UDP를 끈 서버
-- `server/tests/simulation_test.cpp`, `server/tests/combat_test.cpp`, `server/tests/lagcomp_test.cpp`, `server/tests/datagram_test.cpp`: 이동 계산, 전투 규칙(쿨타임·사거리·반경 경계, 검증 순서), 위치 기록과 틱 보정(상한 경계, 링 버퍼 덮어쓰기), 데이터그램 형식 검사의 단위 테스트 (`ctest`)
+- `tools/test_rtt.py`: RTT 프로브. 프로브 주기와 내용, 알리지 않은 클라이언트·방 밖·적응형을 끈 서버에는 프로브가 가지 않음, 시각 불일치·중복·id 재사용·보낸 적 없는 id·기한 지난 응답이 표본이 되지 않음, 응답을 가끔 늦춰도 추정치가 오르지 않음(전부 늦추면 오름: 한계), 응답하지 않는 클라이언트는 표본이 없음, 프로토콜 위반과 응답 폭주는 연결 종료
+- `tools/test_adaptive.py`: 적응형 지연 보상 상한. `tick - used_view_tick`으로 서버 밖에서 상한을 읽어, 낮은 RTT에서 낮아짐, 모든 응답을 늦춰도 전체 상한과 3초당 1틱을 넘지 못함, 응답을 끊으면 10초 뒤 기본 상한, 가끔 늦춘 응답·위조·모르는 id·기한 초과·응답 없음·옵트인 안 함은 기본 상한, 적응형을 끈 서버와 옵션 없는 서버는 이전과 같음, 전체 상한 0
+- `server/tests/simulation_test.cpp`, `server/tests/combat_test.cpp`, `server/tests/lagcomp_test.cpp`, `server/tests/datagram_test.cpp`, `server/tests/rtt_test.cpp`, `server/tests/rewind_cap_test.cpp`: 이동 계산, 전투 규칙(쿨타임·사거리·반경 경계, 검증 순서), 위치 기록과 틱 보정(상한 경계, 링 버퍼 덮어쓰기), 데이터그램 형식 검사, RTT 추정과 프로브 응답 검증의 단위 테스트 (`ctest`)
 
 ## 11. UDP 스냅샷
 
@@ -354,3 +359,74 @@ cppgameserver [port 1-65535] [idleTimeoutSeconds 1-3600] [maxRewindTicks 0-15] [
 - `PlayerLeft`를 받은 플레이어는 이후 도착한 스냅샷에서 지웁니다. 나가기 전에 보낸 UDP 스냅샷이 `PlayerLeft`(TCP)보다 늦게 도착해도 되살아나지 않습니다. 플레이어 번호는 재사용되지 않습니다.
 - `PlayerJoined`보다 스냅샷이 먼저 도착할 수 있으므로 스냅샷에 아직 모르는 플레이어가 있어도 정상입니다. `SkillEvent`와 HP, 사망, 부활도 스냅샷과 순서가 뒤바뀔 수 있으며, `SkillEventTimeline`이 이벤트를 틱 기준으로 대기시키고 HP는 스냅샷 틱에 묶여 있어서 도착 순서와 상관없이 같은 화면이 됩니다.
 - `PredictedPlayer`는 틱이 건너뛰어도 서버 틱과 로컬 틱의 대응이 어긋나지 않게 합니다. 입력 번호가 바뀐 스냅샷을 잃었으면 건너뛴 구간의 각 틱을 후보로 삼아 로컬 예측과 일치하는 것을 대응으로 정하고, 일치하는 후보가 없으면 서버 위치에 가장 가까운 후보로 보정합니다. 한계는 [decisions.md](decisions.md) 7.6에 정리합니다.
+
+## 12. RTT 프로브: 서버가 직접 재는 RTT
+
+지연 보상 상한을 플레이어별 RTT에 맞추려면(decisions.md 11장) 서버가 **믿을 수 있는 RTT**를 알아야 합니다. 클라이언트가 재서 알려 주는 값은 믿지 않고, 서버가 프로브를 보내 응답이 돌아오는 시간을 직접 잽니다. 서버 시작 옵션 `adaptive`(9장)가 1일 때만 동작하고, 0(기본)이면 프로브가 없어서 이 장의 모든 규칙이 적용되지 않습니다.
+
+```
+클라이언트                                   서버
+  LoginRequest{supports_rtt_probe=true} ─▶     프로브를 받을 수 있는 클라이언트로 기억
+  JoinRoomRequest ─▶                           방에 입장 (이때부터 프로브 대상)
+  ◀──────────── RttProbe{id=1, server_time_us}  (입장 직후 첫 틱, 이후 1초마다)  서버: (id, 보낸 시각)을 자기 쪽에 기록
+  RttProbeReply{id=1, server_time_us} ─▶        서버: 기록과 맞는지 확인 → RTT = (지금 − 기록한 보낸 시각)
+```
+
+### 규칙과 한도
+
+| 항목 | 값 |
+| --- | --- |
+| 프로브를 받는 조건 | 서버가 `adaptive 1`이고, 로그인 요청에 `supports_rtt_probe = true`를 담았고, 방에 있는 동안 |
+| 주기 | 방에 입장한 직후 첫 틱, 이후 20틱(1초)마다 |
+| 응답 기한 | 2초. 그보다 늦게 온 응답은 표본이 되지 않음 |
+| 동시에 기다리는 프로브 | 3개 이상이면 새로 보내지 않음 (틱이 몰려서 처리돼 간격이 짧아질 때를 위한 보호 장치. 1초 주기와 2초 기한에서는 2개를 넘지 않아 이 한도에 닿지 않고, 한도 자체는 테스트하지 못함) |
+| 응답 폭주 | 한 틱(50ms)에 `RttProbeReply`가 20개를 넘으면 연결 종료 |
+| 프로브 id | 세션마다 1부터 1씩. 서버가 최근 8개의 (id, 보낸 시각, 응답 여부)를 기록 |
+| `server_time_us` | 서버 단조 시계의 값으로 **서버가 시작된 뒤 경과한 마이크로초**. 기계의 부팅 시각 같은 정보는 담지 않음 |
+
+### 서버 쪽 규칙
+
+| 상황 | 서버 동작 |
+| --- | --- |
+| 서버가 `adaptive 0` | 프로브를 보내지 않음. `RttProbeReply`가 와도 **무시** (연결 유지) |
+| `supports_rtt_probe`를 켜지 않은 클라이언트 (옛 클라이언트 포함) | 프로브를 보내지 않음. 옛 클라이언트는 모르는 타입을 받으면 연결을 끊으므로 응답할 수 있다고 알린 쪽에만 보냄 |
+| 방에 입장하기 전 | 프로브를 보내지 않음 |
+| 응답: id와 시각이 기록과 같고 기한 안 | **표본**으로 씀. RTT는 서버가 기록한 보낸 시각과 서버의 지금 시각으로 계산 (응답에 담긴 시각은 계산에 쓰지 않음) |
+| 응답: 보낸 적 없는 id (0, 미래, 이미 덮어써진 옛 id) | 무시 (연결 유지) |
+| 응답: 이미 응답한 id (중복, id 재사용) | 무시 (연결 유지) |
+| 응답: id는 맞지만 담긴 시각이 기록과 다름 | 무시 (연결 유지). 진짜 응답이 뒤따를 수 있어서 그 id는 소비하지 않음 |
+| 응답: 기한(2초)을 넘김 | 표본으로 쓰지 않음 (연결 유지). 그 id는 소비함 |
+| 응답: 로그인 전, 방 입장 전, 프로브를 보낸 적 없는 세션 | 무시 (연결 유지) |
+| 응답: 해석할 수 없는 payload | 연결 종료 (6장 프로토콜 위반). 방에 있든 없든 같음 |
+| 클라이언트가 `RttProbe`(18)를 보냄 | 연결 종료 (6장: 서버 → 클라이언트 전용 타입) |
+
+값이 틀린 응답은 이동 입력처럼 조용히 무시하고(정상 클라이언트도 늦거나 겹치는 응답을 보낼 수 있음), 무시한 응답은 세션 통계로만 셉니다. 세션이 끝나면 서버가 `rtt probes: sent N, accepted N, unknown N, duplicate N, mismatch N, late N, estimate_ms X` 한 줄을 로그에 남깁니다 (표본이 모자라면 `estimate_ms -1.0`).
+
+시각을 되돌려 받는 이유: 서버가 프로브 id와 서버 시각을 모두 정해서 보내므로, 프로브를 받기 전에 id를 추측해서 미리 보낸 응답(RTT를 작게 보이게 함)이나 다른 프로브의 시각을 붙인 응답이 표본이 되지 못합니다. RTT 계산 자체는 서버의 기록과 서버의 시계만 씁니다.
+
+### 지연 보상 상한
+
+프로브의 용도는 플레이어별 지연 보상 상한(8장 스킬 판정이 `view_tick`을 자르는 값)입니다. 계산과 이유는 decisions.md 11.3, 11.4입니다.
+
+| 상황 | 그 플레이어의 상한(틱) |
+| --- | --- |
+| 서버가 `adaptive 0` (옵션 없음 포함) | 모두 `maxRewindTicks` (이전과 같음. 옵션 없음 = 4) |
+| `adaptive 1`, 프로브에 응답하지 않는 플레이어 (옛 클라이언트, `supports_rtt_probe` 끔, 응답 없음, 위조·모르는 id·기한 초과 응답뿐) | 기본 상한 = min(4, `maxRewindTicks`) |
+| `adaptive 1`, 추정치가 아직 없음 (표본 3개 미만, 입장 후 약 2~3초) | 기본 상한 |
+| `adaptive 1`, 추정치 있음 | 목표 = ceil((RTT + 100ms) / 50ms)를 [min(2, 전체 상한), 전체 상한]으로 자른 값. 목표가 낮으면 즉시 내려가고, 높으면 60틱(3초)마다 1틱씩 오름 |
+| 마지막 표본에서 200틱(10초)이 지남 | 추정치를 믿지 않고 기본 상한으로 돌아감 (내려가는 것은 즉시, 올라가는 것은 3초에 1틱) |
+| `maxRewindTicks 0` | 적응형이어도 항상 0 (지연 보상 꺼짐) |
+
+플레이어의 상한이 바뀐 틱에 서버가 `rewind cap A -> B ticks (tick T, rtt estimate X ms, target N, hard cap H)` 한 줄을 로그에 남기고, 세션이 끝나면 `rewind cap final F, peak P, raised N, lowered N, hard cap H`를 남깁니다. 클라이언트에는 알려 주지 않습니다 (`SkillResult.used_view_tick`으로 서버가 쓴 틱만 보임).
+
+### 클라이언트 쪽 규칙
+
+- 로그인 요청에 `supports_rtt_probe = true`를 담습니다 (`LobbyClient.RttProbeEnabled`, 기본 켜짐).
+- `RttProbe`를 받으면 payload를 **한 바이트도 바꾸지 않고** `RttProbeReply`로 되돌립니다. 수신 스레드에서 바로 되돌려서(`GameClient`) 프레임 시간과 로딩 같은 멈춤이 서버가 재는 RTT에 섞이지 않게 합니다.
+- 해석할 수 없는 `RttProbe`는 서버가 보낸 payload를 해석하지 못한 경우이므로 6장 정책대로 연결을 끊습니다 (`LobbyClient`). 모르는 타입을 끊는 `default:` 분기에 `RttProbe`를 추가했습니다 (troubleshooting.md 2번).
+
+### 한계
+
+- **TCP 경로의 RTT**입니다. 스냅샷이 UDP로 오는 경우(11장) 두 경로의 지연이 다를 수 있습니다.
+- 서버가 재는 값은 "프로브를 쓰기 큐에 넣은 시각부터 응답이 도착해서 처리된 시각까지"입니다. 네트워크 왕복 말고도 서버의 송신 큐 대기, 손실로 인한 재전송 대기(head-of-line blocking)가 들어갑니다.
+- 모든 응답을 일부러 늦추는 클라이언트는 높은 지연의 정상 클라이언트와 구별되지 않습니다. 이를 막는 것은 추정치가 아니라 상한입니다 (decisions.md 11장).

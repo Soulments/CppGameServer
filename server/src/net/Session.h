@@ -30,6 +30,8 @@ struct PlayerState {
     std::uint64_t playerId = 0;
     std::string nickname;
     std::uint32_t roomId = 0;  // 0 = 어느 방에도 없음
+    bool rttProbeOptIn = false;  // 로그인 요청에서 RTT 프로브에 응답할 수 있다고 알렸다 (켜지 않은 클라이언트에는 프로브를 보내지 않는다)
+    std::uint32_t rewindTicks = 0;  // 이 플레이어의 스킬 판정에 적용하는 지연 보상 상한(틱). 방에 입장할 때 정하고, 적응형이 켜져 있으면 매 틱 갱신한다
 
     // 이동 시뮬레이션 상태 (GameHandler 가 관리한다)
     float x = 0.0f;

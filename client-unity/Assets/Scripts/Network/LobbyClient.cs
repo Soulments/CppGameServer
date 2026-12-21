@@ -58,6 +58,13 @@ namespace CppGameServer.Network
         /// </summary>
         public bool UdpEnabled { get; set; }
 
+        /// <summary>
+        /// 켜면(로그인하기 전에 정한다, 기본 켜짐) 로그인 요청에서 서버의 RTT 프로브(docs/protocol.md 12장)에 응답할 수 있다고 알린다.
+        /// 서버가 적응형 지연 보상을 켠 경우에만 프로브가 오고, 응답은 GameClient 가 수신 스레드에서 되돌린다.
+        /// 끄면 서버는 이 클라이언트를 재지 않고 기본 상한을 쓴다.
+        /// </summary>
+        public bool RttProbeEnabled { get; set; } = true;
+
         /// <summary>UDP 소켓을 만드는 함수 (호스트, 포트). 테스트에서 가짜 소켓으로 바꾼다.</summary>
         internal Func<string, int, IUdpSocket> UdpSocketFactory = (host, port) => new UdpSocketClient(host, port);
 
@@ -94,7 +101,7 @@ namespace CppGameServer.Network
 
         public bool Login(string nickname)
         {
-            var request = new LoginRequest { Nickname = nickname ?? string.Empty };
+            var request = new LoginRequest { Nickname = nickname ?? string.Empty, SupportsRttProbe = RttProbeEnabled };
             return _client.Send(PacketProtocol.LoginRequest, request.ToByteArray());
         }
 
@@ -258,6 +265,9 @@ namespace CppGameServer.Network
                     }
                     case PacketProtocol.Pong:
                         break;  // GameClient 가 RTT 를 처리한다
+                    case PacketProtocol.RttProbe:
+                        RttProbe.Parser.ParseFrom(payload);  // 해석할 수 없는 프로브는 프로토콜 위반 (아래 catch). 응답은 GameClient 가 이미 되돌렸다
+                        break;
                     default:
                         _client.Disconnect();  // 서버가 보낼 수 없는 타입: 프로토콜 위반
                         break;

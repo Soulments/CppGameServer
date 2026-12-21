@@ -14,6 +14,7 @@ C++ 서버 권위(server-authoritative) 구조의 게임 서버와 Unity 클라�
 | M4 스킬 검증 | **서버 검증, 지연 보상, 클라이언트 연동 구현·테스트 완료** (쿨타임, 사거리, 대상, 요청 번호, 조작된 요청 거부, HP·사망·부활, 이벤트, 제한된 되감기 200ms, 스킬 요청과 쿨타임 모델, 화면 시각에 맞춘 이벤트 표시, 사망 시 예측 정지). **Unity 에디터 확인이 남음** |
 | M5 마무리 | 지연·손실 측정 도구와 결과([docs/measurements.md](docs/measurements.md)), 아키텍처 문서, 트러블슈팅 로그, 데모 안내 완료 (`v0.1.0`). **데모 영상은 Unity 에디터 확인 뒤 추가 예정** |
 | M6 UDP 스냅샷 | **스냅샷(`WorldSnapshot`)만 UDP로 분리, 나머지는 TCP 유지.** 토큰 연결, TCP 폴백, 오래된 틱 폐기, 스냅샷 유실에 대한 예측 보정과 TCP/UDP 비교 측정까지 구현·테스트 완료 (Linux/Windows CI). **Unity 에디터와 실제 인터넷에서의 확인이 남음** |
+| 적응형 지연 보상 상한 (선택 기능, 기본 끔) | 서버가 직접 잰 RTT로 플레이어마다 되감기 상한을 정하는 옵션(`adaptive 1`) 구현·테스트 완료 (Linux/Windows CI). **측정 결과는 [docs/measurements.md](docs/measurements.md) 5장: 높은 지연 구제는 확인했지만 낮은 지연 쪽 이득은 loopback에서만 확인했고 판정 기준 일부(R2, R3)는 통과하지 못해서 기본값은 끈 채로 둠.** TCP 프로브와 UDP 스냅샷의 RTT 차이, Unity에서의 확인은 남음 |
 
 ## 목표
 
@@ -68,7 +69,7 @@ C++17 컴파일러와 CMake 3.20 이상이 필요합니다. Asio와 protobuf는 
 ```bash
 cmake -S server -B build
 cmake --build build --config Release
-./build/cppgameserver [port] [idleTimeoutSeconds] [maxRewindTicks] [udp]    # 기본: 7777, 10초, 4틱, udp 1 (0이면 UDP를 끄고 스냅샷이 항상 TCP로 감)
+./build/cppgameserver [port] [idleTimeoutSeconds] [maxRewindTicks] [udp] [adaptive]    # 기본: 7777, 10초, 4틱, udp 1 (0이면 UDP를 끄고 스냅샷이 항상 TCP로 감), adaptive 0 (1이면 RTT 프로브로 플레이어별 RTT를 재서 지연 보상 상한을 플레이어마다 정함. 이때 maxRewindTicks가 전체 상한)
 ```
 
 Windows(Visual Studio)에서는 실행 파일이 `build/Release/cppgameserver.exe`에 만들어집니다.
@@ -84,6 +85,8 @@ python3 tools/test_m3.py --server build/cppgameserver    # 틱, 이동 입력, �
 python3 tools/test_m4.py --server build/cppgameserver    # 스킬 검증, 조작된 요청 거부, 사망·부활
 python3 tools/test_m4_lag.py --server build/cppgameserver  # 지연 보상: 보상 없음/있음 비교, 위조한 틱, 상한 옵션
 python3 tools/test_udp.py --server build/cppgameserver     # UDP 스냅샷 서버 쪽: 토큰, 잘못된 데이터그램, 전환, 폴백, 주소 확인
+python3 tools/test_rtt.py --server build/cppgameserver     # RTT 프로브: 주기와 내용, 응답 검증, 부정 응답, 프로브를 받지 않는 클라이언트
+python3 tools/test_adaptive.py --server build/cppgameserver  # 적응형 상한: 낮은 RTT, 응답 지연으로 부풀리기(전체 상한과 상승 속도), 응답 없음, 적응형 끔 (약 1분)
 python3 tools/test_proxy.py --server build/cppgameserver   # 측정에 쓰는 지연·손실 프록시(TCP, UDP 중계) 자체의 검증
 python3 tools/gen_skills.py --check                      # 생성된 스킬 테이블이 proto/skills.csv 와 일치하는지
 dotnet run --project tools/client-tests -c Release -- unit server/tests/movement_vectors.txt    # 클라이언트 보간, 입력 전송, 예측 (.NET 8, Unity 불필요)

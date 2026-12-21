@@ -79,7 +79,8 @@ add_custom_target(
 )
 
 # --- 이동 시뮬레이션 (외부 의존성 없는 순수 계산, 단위 테스트 대상) --------------
-add_library(simulation STATIC src/game/Simulation.cpp src/game/Combat.cpp src/game/PositionHistory.cpp)
+add_library(simulation STATIC src/game/Simulation.cpp src/game/Combat.cpp src/game/PositionHistory.cpp
+    src/game/RttEstimator.cpp src/game/RttProbeTracker.cpp src/game/RewindCap.cpp)
 target_include_directories(simulation PUBLIC src)
 
 # --- server --------------------------------------------------------------------
@@ -116,7 +117,15 @@ add_executable(datagram_test tests/datagram_test.cpp)
 target_link_libraries(datagram_test PRIVATE simulation)
 add_test(NAME datagram_test COMMAND datagram_test)
 
-foreach(target cppgameserver simulation simulation_test combat_test lagcomp_test tickstats_test datagram_test)
+add_executable(rtt_test tests/rtt_test.cpp)
+target_link_libraries(rtt_test PRIVATE simulation)
+add_test(NAME rtt_test COMMAND rtt_test)
+
+add_executable(rewind_cap_test tests/rewind_cap_test.cpp)
+target_link_libraries(rewind_cap_test PRIVATE simulation)
+add_test(NAME rewind_cap_test COMMAND rewind_cap_test)
+
+foreach(target cppgameserver simulation simulation_test combat_test lagcomp_test tickstats_test datagram_test rtt_test rewind_cap_test)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
     else()

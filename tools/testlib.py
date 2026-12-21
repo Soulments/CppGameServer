@@ -32,6 +32,8 @@ UDP_READY = 14
 UDP_FALLBACK_REQUEST = 15
 UDP_HELLO = 16
 UDP_HELLO_ACK = 17
+RTT_PROBE = 18
+RTT_PROBE_REPLY = 19
 
 MAX_PAYLOAD = 4096
 MAX_DATAGRAM = 1200  # UDP 데이터그램 하나(헤더 포함)의 최대 크기
@@ -237,8 +239,12 @@ def get_float(fields, number):
 # --- 메시지 (proto/game.proto) --------------------------------------------------
 
 
-def login_request(nickname):
-    return pack(LOGIN_REQUEST, field_string(1, nickname))
+def login_request(nickname, supports_rtt_probe=False):
+    """supports_rtt_probe: 서버의 RTT 프로브(type 18)에 응답할 수 있다고 알린다 (LoginRequest field 2). 기본은 알리지 않는 옛 클라이언트."""
+    payload = field_string(1, nickname)
+    if supports_rtt_probe:
+        payload += field_varint(2, 1)
+    return pack(LOGIN_REQUEST, payload)
 
 
 def join_room_request(room_id):
@@ -407,6 +413,20 @@ def load_skills():
     return skills
 
 
+# --- RTT 프로브 (docs/protocol.md 12장) ---------------------------------------------------
+
+
+def parse_rtt_probe(payload):
+    """RttProbe 를 (probe_id, server_time_us) 로 해석한다."""
+    f = decode_message(payload)
+    return get_varint(f, 1), get_varint(f, 2)
+
+
+def rtt_probe_reply(probe_id, server_time_us):
+    """RttProbeReply 패킷. 정상 클라이언트는 받은 RttProbe 의 payload 를 그대로 돌려준다 (필드 구성이 같다)."""
+    return pack(RTT_PROBE_REPLY, field_varint(1, probe_id) + field_varint(2, server_time_us))
+
+
 def login_with_token(sock, nickname):
     """로그인하고 (result, player, udp_token) 을 돌려준다."""
     sock.sendall(login_request(nickname))
@@ -481,9 +501,9 @@ def udp_handshake(udp, port, token, timeout=1.0):
     return get_varint(decode_message(packet[1]), 1)
 
 
-def login(sock, nickname):
+def login(sock, nickname, supports_rtt_probe=False):
     """로그인하고 (result, player) 를 돌려준다."""
-    sock.sendall(login_request(nickname))
+    sock.sendall(login_request(nickname, supports_rtt_probe))
     ptype, payload = recv_packet(sock)
     assert ptype == LOGIN_RESPONSE, ptype
     return parse_login_response(payload)
@@ -544,8 +564,11 @@ class ServerProcess:
         return code, self.output()
 
 
-def run_suite(server_path, idle_timeout, tests, title, extra_args=()):
-    """서버를 띄워 tests 를 차례로 실행하고 종료 코드를 돌려준다. extra_args 는 서버의 추가 인자 (maxRewindTicks, udp)."""
+def run_suite(server_path, idle_timeout, tests, title, extra_args=(), server_hook=None):
+    """서버를 띄워 tests 를 차례로 실행하고 종료 코드를 돌려준다. extra_args 는 서버의 추가 인자 (maxRewindTicks, udp, adaptive).
+
+    server_hook 을 주면 서버를 띄운 직후 ServerProcess 를 넘겨 준다 (테스트가 서버 로그를 읽어야 할 때).
+    """
     import os
 
     if not os.path.exists(server_path):
@@ -554,6 +577,8 @@ def run_suite(server_path, idle_timeout, tests, title, extra_args=()):
 
     port = free_port()
     server = ServerProcess(server_path, port, idle_timeout, extra_args)
+    if server_hook is not None:
+        server_hook(server)
     failed = 0
     try:
         server.wait_ready()
