@@ -34,6 +34,15 @@ jobs:
       - name: Integration test (M4 lag compensation)
         run: python3 tools/test_m4_lag.py --server build/cppgameserver
 
+      - name: Integration test (UDP snapshots, server side)
+        run: python3 tools/test_udp.py --server build/cppgameserver
+
+      - name: Integration test (RTT probes)
+        run: python3 tools/test_rtt.py --server build/cppgameserver
+
+      - name: Integration test (adaptive rewind cap)
+        run: python3 tools/test_adaptive.py --server build/cppgameserver
+
       - name: Latency and loss proxy self-test
         run: python3 tools/test_proxy.py --server build/cppgameserver
 
@@ -97,6 +106,48 @@ jobs:
           wait $SERVER
           exit $STATUS
 
+      - name: Client UDP snapshots (end-to-end, real sockets, loss and cut network)
+        run: |
+          set +e
+          ./build/cppgameserver 17930 30 &
+          SERVER=$!
+          python3 tools/latency_proxy.py --listen 17931 --target 17930 --delay-ms 0 &
+          PROXY=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e-udp 17930 17931
+          STATUS=$?
+          kill $PROXY
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
+      - name: Client with UDP enabled against a server with UDP off
+        run: |
+          set +e
+          ./build/cppgameserver 17940 10 4 0 &
+          SERVER=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e-udp-off 17940
+          STATUS=$?
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
+      - name: Client answers RTT probes (end-to-end, server with adaptive rewind on)
+        run: |
+          set +e
+          ./build/cppgameserver 17950 10 4 1 1 &
+          SERVER=$!
+          sleep 1
+          dotnet tools/client-tests/bin/Release/net8.0/ClientTests.dll e2e-rtt 17950
+          STATUS=$?
+          kill -INT $SERVER
+          wait $SERVER
+          exit $STATUS
+
+      - name: TCP versus UDP snapshot measurement tool (one short condition, to keep the tool working)
+        run: python3 tools/measure_transport.py --server build/cppgameserver --method sim --only rtt100-loss2 --reps 1 --seconds 5
+
   windows:
     runs-on: windows-latest
     steps:
@@ -124,6 +175,15 @@ jobs:
 
       - name: Integration test (M4 lag compensation)
         run: python tools/test_m4_lag.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (UDP snapshots, server side)
+        run: python tools/test_udp.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (RTT probes)
+        run: python tools/test_rtt.py --server build/Release/cppgameserver.exe
+
+      - name: Integration test (adaptive rewind cap)
+        run: python tools/test_adaptive.py --server build/Release/cppgameserver.exe
 
       - name: Build IOCP echo sample (MSVC)
         run: |

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CppGameServer.Protocol;
 using Google.Protobuf;
 
@@ -9,10 +10,26 @@ namespace CppGameServer.Network
     /// 이벤트는 GameClient.Tick() 을 부르는 스레드(Unity 메인 스레드)에서 발생한다.
     ///
     /// 서버가 보낸 payload 를 해석하지 못하면(프로토콜 위반) 연결을 끊는다. 서버도 같은 정책이다.
+    ///
+    /// UDP 스냅샷 (UdpEnabled 를 켜면, docs/protocol.md 11장): 로그인 응답에 udp_token 이 있으면 UdpSnapshotTransport 로 UDP 를 연결하고,
+    /// WorldSnapshot 이 TCP 와 UDP 두 곳에서 올 수 있다. SnapshotReceived 를 받는 쪽은 아래를 전제로 하면 된다.
+    ///  - 틱이 앞선 것만 전달한다: 이미 전달한 틱 이하(옛 것, 중복)는 버린다. TCP 에서 늦게 도착한 스냅샷이 UDP 로 받은 최신 것을 덮어쓰지 않는다.
+    ///  - 틱이 건너뛸 수 있다 (UDP 유실). 연속으로 온다고 가정하면 안 된다.
+    ///  - PlayerLeft 를 받은 플레이어는 이후 늦게 도착한 스냅샷에 들어 있어도 지운다 (TCP 의 PlayerLeft 가 UDP 스냅샷보다 먼저 올 수 있다).
+    ///  - PlayerJoined, SkillEvent 등 TCP 패킷과 스냅샷 사이의 순서는 보장되지 않는다. 스냅샷에 아직 알림을 받지 못한 플레이어가 있을 수 있다.
     /// </summary>
-    public sealed class LobbyClient
+    public sealed class LobbyClient : IDisposable
     {
+        private const uint RestartTickGap = 100;  // 틱 번호가 이보다 크게 줄면 서버가 다시 시작한 것으로 본다 (SnapshotInterpolator 와 같은 값)
+        private const int MaxDeparted = 256;
+
         private readonly GameClient _client;
+        private UdpSnapshotTransport _udp;
+        private bool _inRoom;
+        private bool _hasSnapshot;
+        private uint _lastSnapshotTick;
+        private readonly HashSet<ulong> _departed = new HashSet<ulong>();
+        private readonly Queue<ulong> _departedOrder = new Queue<ulong>();
 
         /// <summary>로그인 응답. 성공이면 result 가 ResultOk 이고 player 가 채워진다.</summary>
         public event Action<ResultCode, PlayerInfo> LoginCompleted;
@@ -35,16 +52,56 @@ namespace CppGameServer.Network
         /// <summary>같은 방에서 성공한 시전 (내 시전도 포함). 표시는 SkillEventTimeline 으로 보간 시간축에 맞춘다.</summary>
         public event Action<SkillEvent> SkillEventReceived;
 
+        /// <summary>
+        /// 켜면(연결하기 전에 정한다) 서버가 UDP 토큰을 줄 때 스냅샷을 UDP 로 받는다. 기본은 꺼짐(TCP 만).
+        /// UDP 가 막혔거나 서버가 UDP 를 끄고 있으면 자동으로 TCP 를 유지한다.
+        /// </summary>
+        public bool UdpEnabled { get; set; }
+
+        /// <summary>
+        /// 켜면(로그인하기 전에 정한다, 기본 켜짐) 로그인 요청에서 서버의 RTT 프로브(docs/protocol.md 12장)에 응답할 수 있다고 알린다.
+        /// 서버가 적응형 지연 보상을 켠 경우에만 프로브가 오고, 응답은 GameClient 가 수신 스레드에서 되돌린다.
+        /// 끄면 서버는 이 클라이언트를 재지 않고 기본 상한을 쓴다.
+        /// </summary>
+        public bool RttProbeEnabled { get; set; } = true;
+
+        /// <summary>UDP 소켓을 만드는 함수 (호스트, 포트). 테스트에서 가짜 소켓으로 바꾼다.</summary>
+        internal Func<string, int, IUdpSocket> UdpSocketFactory = (host, port) => new UdpSocketClient(host, port);
+
+        public UdpTransportState UdpState { get { return _udp == null ? UdpTransportState.Off : _udp.State; } }
+        public UdpSnapshotTransport UdpTransport { get { return _udp; } }
+        public string UdpReason { get { return _udp == null ? null : _udp.Reason; } }
+
+        // 지표 (테스트와 화면 표시용)
+        public int SnapshotsFromTcp { get; private set; }
+        public int SnapshotsFromUdp { get; private set; }
+
+        /// <summary>틱이 앞서지 않아서(옛 것이거나 중복) 전달하지 않고 버린 스냅샷 수.</summary>
+        public int StaleSnapshotsDropped { get; private set; }
+
+        /// <summary>UDP 로 왔지만 해석할 수 없어서 버린 스냅샷 수 (TCP 와 달리 연결을 끊지 않는다).</summary>
+        public int InvalidUdpSnapshots { get; private set; }
+
         public LobbyClient(GameClient client)
         {
             if (client == null) throw new ArgumentNullException("client");
             _client = client;
             _client.PacketReceived += OnPacket;
+            _client.Ticked += OnClientTick;
+            _client.Closed += OnClientClosed;
+        }
+
+        public void Dispose()
+        {
+            _client.PacketReceived -= OnPacket;
+            _client.Ticked -= OnClientTick;
+            _client.Closed -= OnClientClosed;
+            DisposeUdp();
         }
 
         public bool Login(string nickname)
         {
-            var request = new LoginRequest { Nickname = nickname ?? string.Empty };
+            var request = new LoginRequest { Nickname = nickname ?? string.Empty, SupportsRttProbe = RttProbeEnabled };
             return _client.Send(PacketProtocol.LoginRequest, request.ToByteArray());
         }
 
@@ -74,7 +131,83 @@ namespace CppGameServer.Network
             return _client.Send(PacketProtocol.SkillRequest, request.ToByteArray());
         }
 
-        private void OnPacket(ushort type, byte[] payload)
+        private void OnClientTick()
+        {
+            if (_udp != null) _udp.Tick(_client.Now, _inRoom);
+        }
+
+        private void OnClientClosed()
+        {
+            DisposeUdp();
+        }
+
+        private void DisposeUdp()
+        {
+            UdpSnapshotTransport udp = _udp;
+            if (udp != null) udp.Dispose();  // 소켓과 수신 스레드를 닫는다 (어느 스레드에서 불려도 안전)
+        }
+
+        private void StartUdp(ulong token)
+        {
+            if (!UdpEnabled || token == 0 || _udp != null) return;  // 서버가 UDP 를 쓰지 않거나(토큰 0) 쓰지 않기로 했다: TCP 만
+            try
+            {
+                _udp = new UdpSnapshotTransport(UdpSocketFactory(_client.Host, _client.Port), token, _client.Send);
+            }
+            catch (Exception)
+            {
+                return;  // 소켓을 만들 수 없다 (주소를 찾지 못함 등): 스냅샷은 TCP 로 계속 온다
+            }
+            _udp.SnapshotReceived += OnUdpSnapshot;
+            _udp.Start(_client.Now);
+        }
+
+        internal void OnUdpSnapshot(byte[] payload)
+        {
+            WorldSnapshot snapshot;
+            try
+            {
+                snapshot = WorldSnapshot.Parser.ParseFrom(payload);
+            }
+            catch (InvalidProtocolBufferException)
+            {
+                InvalidUdpSnapshots++;  // 믿을 수 없는 전송이라 연결을 끊지 않고 이 데이터그램만 버린다
+                return;
+            }
+            Deliver(snapshot, true);
+        }
+
+        private void Deliver(WorldSnapshot snapshot, bool fromUdp)
+        {
+            if (_hasSnapshot && snapshot.Tick <= _lastSnapshotTick && _lastSnapshotTick - snapshot.Tick <= RestartTickGap)
+            {
+                StaleSnapshotsDropped++;  // 옛 틱이거나 TCP/UDP 양쪽에서 온 중복
+                return;
+            }
+            _hasSnapshot = true;
+            _lastSnapshotTick = snapshot.Tick;
+
+            if (_departed.Count > 0)
+            {
+                for (int i = snapshot.Players.Count - 1; i >= 0; i--)
+                {
+                    if (_departed.Contains(snapshot.Players[i].PlayerId)) snapshot.Players.RemoveAt(i);
+                }
+            }
+
+            if (fromUdp) SnapshotsFromUdp++; else SnapshotsFromTcp++;
+            var handler = SnapshotReceived;
+            if (handler != null) handler(snapshot);
+        }
+
+        private void MarkDeparted(ulong playerId)
+        {
+            if (!_departed.Add(playerId)) return;
+            _departedOrder.Enqueue(playerId);
+            if (_departedOrder.Count > MaxDeparted) _departed.Remove(_departedOrder.Dequeue());
+        }
+
+        internal void OnPacket(ushort type, byte[] payload)
         {
             try
             {
@@ -83,6 +216,7 @@ namespace CppGameServer.Network
                     case PacketProtocol.LoginResponse:
                     {
                         var response = LoginResponse.Parser.ParseFrom(payload);
+                        if (response.Result == ResultCode.ResultOk) StartUdp(response.UdpToken);
                         var handler = LoginCompleted;
                         if (handler != null) handler(response.Result, response.Player);
                         break;
@@ -90,6 +224,7 @@ namespace CppGameServer.Network
                     case PacketProtocol.JoinRoomResponse:
                     {
                         var response = JoinRoomResponse.Parser.ParseFrom(payload);
+                        if (response.Result == ResultCode.ResultOk) _inRoom = true;
                         var handler = RoomJoinCompleted;
                         if (handler != null) handler(response);
                         break;
@@ -104,15 +239,14 @@ namespace CppGameServer.Network
                     case PacketProtocol.PlayerLeft:
                     {
                         var message = PlayerLeft.Parser.ParseFrom(payload);
+                        MarkDeparted(message.PlayerId);
                         var handler = OtherPlayerLeft;
                         if (handler != null) handler(message.PlayerId);
                         break;
                     }
                     case PacketProtocol.WorldSnapshot:
                     {
-                        var snapshot = WorldSnapshot.Parser.ParseFrom(payload);
-                        var handler = SnapshotReceived;
-                        if (handler != null) handler(snapshot);
+                        Deliver(WorldSnapshot.Parser.ParseFrom(payload), false);
                         break;
                     }
                     case PacketProtocol.SkillResult:
@@ -131,6 +265,9 @@ namespace CppGameServer.Network
                     }
                     case PacketProtocol.Pong:
                         break;  // GameClient 가 RTT 를 처리한다
+                    case PacketProtocol.RttProbe:
+                        RttProbe.Parser.ParseFrom(payload);  // 해석할 수 없는 프로브는 프로토콜 위반 (아래 catch). 응답은 GameClient 가 이미 되돌렸다
+                        break;
                     default:
                         _client.Disconnect();  // 서버가 보낼 수 없는 타입: 프로토콜 위반
                         break;

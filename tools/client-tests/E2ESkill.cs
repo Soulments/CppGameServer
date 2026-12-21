@@ -27,10 +27,10 @@ public static partial class Program
         public float LastDirX, LastDirZ;
         private readonly Func<double> _clock;
 
-        public CombatPeer(int port, Func<double> clock)
+        public CombatPeer(int port, Func<double> clock, bool udp = false)
         {
             _clock = clock;
-            Net = new Peer(port);
+            Net = new Peer(port, udp);
             Net.Interpolator = Interp;
             Net.Clock = clock;
             Skills = new SkillController((seq, skill, target, view) => Net.Lobby.SendSkillRequest(seq, skill, target, view));
@@ -100,9 +100,9 @@ public static partial class Program
         }
     }
 
-    private static CombatPeer JoinCombat(int port, uint room, string name, Func<double> clock, int expectedPlayers)
+    private static CombatPeer JoinCombat(int port, uint room, string name, Func<double> clock, int expectedPlayers, bool udp = false)
     {
-        var peer = new CombatPeer(port, clock);
+        var peer = new CombatPeer(port, clock, udp);
         Check(PumpUntil(() => peer.Net.Connected, 5, peer.Net), name + " connected");
         peer.Net.Lobby.Login(name + (DateTime.UtcNow.Ticks % 1000000));
         Check(PumpUntil(() => peer.Net.LoginResult.HasValue, 5, peer.Net) && peer.Net.LoginResult == ResultCode.ResultOk, name + " logged in");
@@ -192,6 +192,7 @@ public static partial class Program
         public readonly List<int> Lags = new List<int>();   // 보낸 view_tick 부터 서버가 처리한 틱까지 (상한으로 자르기 전의 필요한 되감기 틱 수)
         public int Clamped;                                  // 서버 상한(4틱)에 걸린 시도 수
         public int Failures;                                 // 상황을 만들지 못한 시도 수
+        public uint FirstTrialTick;                          // 첫 시도를 시작할 때 받은 마지막 스냅샷의 서버 틱 (적응형 상한이 자리 잡은 뒤인지 확인하는 데 쓴다)
     }
 
     /// <summary>
@@ -199,17 +200,19 @@ public static partial class Program
     /// 되는 순간 근접 스킬을 쓴다. view_tick 을 보내는 시도와 보내지 않는 시도를 번갈아 하고 승인 횟수를 센다.
     /// 한 쌍의 플레이어가 맞는 횟수는 HP 때문에 최대 4번이라 trialsPerMode 는 4 이하여야 한다.
     /// </summary>
-    private static LagOutcome LagTrials(int port, Func<double> clock, uint room, int trialsPerMode, float margin, bool verbose)
+    private static LagOutcome LagTrials(int port, Func<double> clock, uint room, int trialsPerMode, float margin, bool verbose, double warmupSeconds = 0)
     {
         CombatPeer a = JoinCombat(port, room, "la", clock, 2);  // 시전자: 제자리
         CombatPeer b = JoinCombat(port, room, "lb", clock, 2);  // 대상: 달려서 멀어진다
         Check(PumpCombat(() => SnapshotHas(a, 2) && SnapshotHas(b, 2), 5, clock, a, b), "both see two players");
         PumpCombat(() => false, 0.4, clock, a, b);
+        // 서버가 적응형이면 상한이 자리 잡을 때까지 기다린다 (프로브 응답은 받기 스레드가 하므로 기다리는 동안에도 계속된다)
+        if (warmupSeconds > 0) PumpCombat(() => false, warmupSeconds, clock, a, b);
 
         float range = SkillTable.All[0].Range;  // melee 2.0
         PlayerSnapshot me = a.Latest(a.Id);
         float ax = me.X, az = me.Z;
-        var outcome = new LagOutcome { TrialsPerMode = trialsPerMode };
+        var outcome = new LagOutcome { TrialsPerMode = trialsPerMode, FirstTrialTick = a.Net.Latest.Tick };
 
         for (int trial = 0; trial < trialsPerMode * 2; trial++)
         {

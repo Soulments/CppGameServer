@@ -14,6 +14,8 @@ namespace CppGameServer.Network
         [SerializeField] private float pingIntervalSeconds = 3f;
         [SerializeField] private string nicknamePrefix = "Player";
         [SerializeField] private uint roomId = 1;
+        [Tooltip("이동 스냅샷을 UDP 로 받는다 (docs/protocol.md 11장). 서버가 UDP 를 끄고 있거나 UDP 가 막혀 있으면 자동으로 TCP 를 쓴다. 끄면 항상 TCP.")]
+        [SerializeField] private bool useUdp = true;
 
         private GameClient _client;
         private LobbyClient _lobby;
@@ -43,6 +45,7 @@ namespace CppGameServer.Network
             _client = new GameClient();
             _client.PingIntervalSeconds = pingIntervalSeconds;
             _lobby = new LobbyClient(_client);
+            _lobby.UdpEnabled = useUdp;  // 로그인 응답에 UDP 토큰이 있으면 그때 UDP 연결을 시작한다
 
             _client.Connected += () =>
             {
@@ -98,7 +101,8 @@ namespace CppGameServer.Network
 
         private void OnDestroy()
         {
-            // 플레이를 멈출 때 소켓과 수신 스레드를 정리한다.
+            // 플레이를 멈출 때 소켓과 수신 스레드를 정리한다 (UDP 소켓과 수신 스레드 포함).
+            if (_lobby != null) _lobby.Dispose();
             if (_client != null) _client.Dispose();
         }
 
@@ -107,6 +111,12 @@ namespace CppGameServer.Network
             if (_client == null) return;
             GUILayout.Label("Server: " + _status);
             if (_roomInfo.Length > 0) GUILayout.Label(_roomInfo);
+            if (useUdp)
+            {
+                string reason = _lobby.UdpReason;
+                GUILayout.Label("UDP snapshots: " + _lobby.UdpState + (string.IsNullOrEmpty(reason) ? "" : " (" + reason + ")")
+                                + "  udp " + _lobby.SnapshotsFromUdp + " / tcp " + _lobby.SnapshotsFromTcp);
+            }
             if (_client.IsConnected)
             {
                 GUILayout.Label("RTT: " + _client.LastRttMs.ToString("F1") + " ms (pongs " + _client.PongCount + ")");

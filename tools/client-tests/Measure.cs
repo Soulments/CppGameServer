@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using CppGameServer.Combat;
+using CppGameServer.Network;
 using CppGameServer.Protocol;
 using CppGameServer.Sync;
 
@@ -33,14 +34,15 @@ public static partial class Program
 
     /// <param name="margin">지연 보상 시도에서 화면상 사거리 끝 몇 유닛 안쪽에서 쏠지 (작을수록 상한 부족이 드러난다)</param>
     /// <param name="lagOnly">연결 품질 측정을 건너뛰고 지연 보상만 측정한다</param>
-    private static void RunMeasure(int port, float margin, bool lagOnly)
+    /// <param name="warmupSeconds">방에 입장한 뒤 첫 시도 전에 기다릴 시간 (서버가 적응형일 때 상한이 자리 잡게 한다)</param>
+    private static void RunMeasure(int port, float margin, bool lagOnly, double warmupSeconds)
     {
         var watch = Stopwatch.StartNew();
         Func<double> clock = () => watch.Elapsed.TotalSeconds;
         uint room = 900 + (uint)new Random().Next(0, 90);
 
         if (!lagOnly) MeasureConnection(port, clock, room);
-        MeasureLagCompensation(port, clock, room + 5, margin);
+        MeasureLagCompensation(port, clock, room + 5, margin, warmupSeconds);
     }
 
     // 왕복 지연, 입력 반응, 예측 보정, 스냅샷 간격과 외삽
@@ -78,14 +80,23 @@ public static partial class Program
         Emit("input_to_display_prediction_ms", Median(predicted), "F0");
         Emit("input_to_display_interpolation_only_ms", Median(interpolated), "F0");
 
-        // 2) 예측 보정: 0.4초마다 방향을 바꾸며 8초 이동
+        MeasurePredictionRun(a, clock, 8.0);
+
+        MeasureSnapshotRun(a, clock, 8.0);
+        Check(a.Net.Disconnects.Count == 0, "no disconnects");
+        a.Net.Client.Dispose();
+    }
+
+    // 예측 보정: 0.4초마다 방향을 바꾸며 seconds 초 이동하고 보정 횟수 등을 출력한다
+    private static void MeasurePredictionRun(CombatPeer a, Func<double> clock, double seconds)
+    {
         var rng = new Random(11);
         int corrections0 = a.Predicted.CorrectionCount, agreements0 = a.Predicted.AgreementCount, snaps0 = a.Predicted.SnapCount;
         float maxCorrection0 = a.Predicted.MaxCorrection;
         double nextTurn = 0;
         float dx = 0, dz = 0;
         float prevDx = float.NaN, prevDz = float.NaN, maxJump = 0f;
-        double end = clock() + 8.0;
+        double end = clock() + seconds;
         while (clock() < end)
         {
             a.Frame();
@@ -119,14 +130,19 @@ public static partial class Program
         Emit("prediction_snaps", a.Predicted.SnapCount - snaps0, "F0");
         Emit("prediction_max_correction", a.Predicted.MaxCorrection > maxCorrection0 ? a.Predicted.MaxCorrection : 0, "F2");
         a.Predicted.Update(clock(), 0f, 0f);
+    }
 
-        // 3) 스냅샷 도착 간격과 외삽 (가만히 서서 8초)
+    // 스냅샷 도착 간격과 외삽 (가만히 서서 seconds 초)
+    private static void MeasureSnapshotRun(CombatPeer a, Func<double> clock, double seconds)
+    {
         var gaps = new List<double>();   // 스냅샷이 도착한 시점(배치) 사이의 실제 시간. 정체 뒤 한꺼번에 오면 긴 간격이 한 번 보인다
         int maxBurst = 0;               // 한 번에 도착한 스냅샷 수의 최대 (정체 뒤 몰려 오는 정도)
         int frames = 0, extrapolating = 0;
         int lastCount = a.Net.SnapshotCount;
+        int firstCount = lastCount;
+        uint firstTick = a.Net.Latest != null ? a.Net.Latest.Tick : 0;
         double lastArrival = clock();
-        end = clock() + 8.0;
+        double end = clock() + seconds;
         while (clock() < end)
         {
             a.Frame();
@@ -147,6 +163,45 @@ public static partial class Program
         Emit("snapshot_gap_max_ms", Percentile(gaps, 100), "F0");
         Emit("snapshot_burst_max", maxBurst, "F0");
         Emit("extrapolating_frames_percent", frames == 0 ? 0 : 100.0 * extrapolating / frames, "F1");
+        // 서버는 틱마다 스냅샷 하나를 보낸다. 받은 개수 / 그 사이에 지나간 틱 수 = 실제로 받은 비율 (TCP 는 100% 에 가깝고 UDP 는 손실만큼 줄어든다)
+        uint lastTick = a.Net.Latest != null ? a.Net.Latest.Tick : firstTick;
+        double expected = (double)lastTick - firstTick;
+        Emit("snapshot_received_percent", expected <= 0 ? double.NaN : 100.0 * (a.Net.SnapshotCount - firstCount) / expected, "F1");
+    }
+
+    /// <summary>스냅샷을 TCP 로 받을 때와 UDP 로 받을 때를 같은 조건(프록시 포트)에서 재서 비교하는 숫자를 출력한다 (tools/measure_transport.py).</summary>
+    private static void RunMeasureTransport(int port, bool udp, double snapshotSeconds)
+    {
+        var watch = Stopwatch.StartNew();
+        Func<double> clock = () => watch.Elapsed.TotalSeconds;
+        uint room = 800 + (uint)new Random().Next(0, 90);
+        CombatPeer a = JoinCombat(port, room, "mt", clock, 1, udp);
+        a.Predicted = new PredictedPlayer((seq, x, z) => a.Net.Lobby.SendMoveInput(seq, x, z));
+        Check(PumpCombat(() => a.Predicted.IsInitialized && a.Interp.ViewTick > 0, 5, clock, a), "ready");
+        if (udp)
+        {
+            // 연결이 끝난 뒤부터 잰다 (그 전의 TCP 스냅샷이 UDP 숫자에 섞이지 않게). 연결이 안 되면 TCP 로 남은 채 재고 그렇게 표시한다
+            PumpCombat(() => a.Net.Lobby.UdpState == UdpTransportState.Active, 6, clock, a);
+            Emit("udp_active", a.Net.Lobby.UdpState == UdpTransportState.Active ? 1 : 0, "F0");
+            if (a.Net.Lobby.UdpTransport != null) Emit("udp_handshake_ms", a.Net.Lobby.UdpTransport.HandshakeSeconds * 1000.0, "F0");
+        }
+        PumpCombat(() => false, 1.0, clock, a);
+        Emit("rtt_ms", a.Net.Client.LastRttMs, "F0");
+        int fromTcp0 = a.Net.Lobby.SnapshotsFromTcp, fromUdp0 = a.Net.Lobby.SnapshotsFromUdp;
+        int stale0 = a.Net.Lobby.StaleSnapshotsDropped;
+        int predStale0 = a.Predicted.StaleDropped, gaps0 = a.Predicted.GapCount, deferred0 = a.Predicted.AnchorDeferred, guessed0 = a.Predicted.AnchorGuessed;
+
+        MeasurePredictionRun(a, clock, 12.0);
+        Emit("prediction_gaps", a.Predicted.GapCount - gaps0, "F0");
+        Emit("prediction_anchor_guessed", a.Predicted.AnchorGuessed - guessed0, "F0");
+        Emit("prediction_anchor_deferred", a.Predicted.AnchorDeferred - deferred0, "F0");
+        Emit("prediction_stale_dropped", a.Predicted.StaleDropped - predStale0, "F0");
+        MeasureSnapshotRun(a, clock, snapshotSeconds);
+
+        Emit("snapshots_from_tcp", a.Net.Lobby.SnapshotsFromTcp - fromTcp0, "F0");
+        Emit("snapshots_from_udp", a.Net.Lobby.SnapshotsFromUdp - fromUdp0, "F0");
+        Emit("stale_snapshots_dropped", a.Net.Lobby.StaleSnapshotsDropped - stale0, "F0");
+        if (udp) Emit("udp_active_at_end", a.Net.Lobby.UdpState == UdpTransportState.Active ? 1 : 0, "F0");
         Check(a.Net.Disconnects.Count == 0, "no disconnects");
         a.Net.Client.Dispose();
     }
@@ -158,10 +213,12 @@ public static partial class Program
     }
 
     // 지연 보상: 화면 사거리 끝에서의 승인 횟수와, 서버가 되감아야 했던 틱 수
-    private static void MeasureLagCompensation(int port, Func<double> clock, uint room, float margin)
+    private static void MeasureLagCompensation(int port, Func<double> clock, uint room, float margin, double warmupSeconds)
     {
-        var o1 = LagTrials(port, clock, room, 4, margin, verbose: false);
-        var o2 = LagTrials(port, clock, room + 1, 4, margin, verbose: false);
+        var o1 = LagTrials(port, clock, room, 4, margin, verbose: false, warmupSeconds: warmupSeconds);
+        var o2 = LagTrials(port, clock, room + 1, 4, margin, verbose: false, warmupSeconds: warmupSeconds);
+        Emit("lag_first_trial_tick_1", o1.FirstTrialTick, "F0");
+        Emit("lag_first_trial_tick_2", o2.FirstTrialTick, "F0");
         int trials = o1.TrialsPerMode + o2.TrialsPerMode;
         var lags = new List<double>();
         foreach (int l in o1.Lags) lags.Add(l);
